@@ -13,8 +13,7 @@ const publicCatalog=await (await request('/rest/public_catalog?order=votes.desc'
 await request('/rest/users',{},401);await request('/rest/public_catalog',json({title:'attack'}),403);
 await request('/api/books/'+books[0].id+'/vote',{method:'POST'},401);
 await request('/api/dashboard',{},401);await request('/api/admin',{},401);
-assert.ok(Array.isArray(await (await request('/api/categories')).json()));
-await request('/api/admin/categories',json({name:'Categoría prohibida'}),401);
+await request('/api/categories',{},404);
 await request('/api/register',json({name:'Test',email:'invalid',password:'weak'}),400);
 const account={name:'Prueba temporal',email:`smoke-${randomUUID()}@example.com`,password:randomUUID()};
 await request('/api/register',json({...account,role:'admin'}),400);
@@ -22,7 +21,6 @@ let res=await request('/api/register',json({...account,role:'author'}),201);cook
 assert.equal((await (await request('/api/me')).json()).id,userId);
 assert.equal((await (await request('/api/me')).json()).role,'author');
 await request('/api/admin',{},403);
-await request('/api/admin/categories',json({name:'Categoría prohibida'}),403);
 assert.deepEqual(await (await request('/api/dashboard')).json(),[]);
 await request('/api/books/'+books[0].id+'/status',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({archived:true})},403);
 await request('/api/register',json(account),409);
@@ -32,13 +30,13 @@ const image=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR
 let form=new FormData();form.set('name','Autor de prueba');form.set('bio','Biografía temporal para verificar fotografías y portada.');form.set('avatar',new Blob([image],{type:'image/png'}),'avatar.png');form.set('banner',new Blob([image],{type:'image/png'}),'banner.png');
 const profile=await (await request('/api/profile',{method:'PUT',body:form})).json();assert.equal(profile.name,'Autor de prueba');uploaded.push(profile.avatar.split('/').pop(),profile.banner.split('/').pop());
 await request(profile.avatar);
-form=new FormData();form.set('title','Libro de prueba temporal');form.set('genre','Narrativa');form.set('summary','Una sinopsis temporal que permite verificar la publicación completa de libros en la plataforma.');form.set('cover',new Blob([image],{type:'image/png'}),'cover.png');
+form=new FormData();form.set('title','Libro de prueba temporal');form.set('summary','Una sinopsis temporal que permite verificar la publicación completa de libros en la plataforma.');form.set('cover',new Blob([image],{type:'image/png'}),'cover.png');
 await request('/api/books',{method:'POST',body:form},400);
 const pdf=await (await request('/api/books/'+books[0].id+'/download')).arrayBuffer();assert.equal(Buffer.from(pdf).subarray(0,5).toString(),'%PDF-');
 form.set('cover',new Blob([image],{type:'image/png'}),'cover.png');form.set('pdf',new Blob([pdf],{type:'application/pdf'}),'book.pdf');
 bookId=(await (await request('/api/books',{method:'POST',body:form},201)).json()).id;
 assert.equal((await (await request('/api/dashboard')).json()).length,1);
-let edit=new FormData();edit.set('title','Libro revisado temporal');edit.set('genre','Ensayo');edit.set('summary','Una sinopsis revisada que verifica la edición de publicaciones por parte del autor.');
+let edit=new FormData();edit.set('title','Libro revisado temporal');edit.set('summary','Una sinopsis revisada que verifica la edición de publicaciones por parte del autor.');
 await request('/api/books/'+bookId,{method:'PUT',body:edit});
 await request('/api/books/'+books[0].id,{method:'PUT',body:edit},403);
 assert.equal((await (await request('/api/books')).json()).find(b=>b.id===bookId).title,'Libro revisado temporal');
@@ -57,21 +55,13 @@ await request('/api/books/'+bookId+'/vote',{method:'POST'},404);
 await request('/api/books/'+bookId+'/status',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({archived:false})});
 execFileSync('docker',['compose','exec','-T','db','psql','-U','folio','-d','folio','-c',`update users set role='admin' where id='${userId}';`],{stdio:'pipe'});
 const administration=await (await request('/api/admin')).json();assert.ok(administration.users.some(u=>u.id===userId));assert.ok(administration.books.some(b=>b.id===bookId));assert.ok(administration.stats.users>=1);assert.equal(administration.users.some(u=>'password_hash' in u),false);
-const categoryName='Temporal '+randomUUID();const category=(await (await request('/api/admin/categories',json({name:categoryName}),201)).json());
-await request('/api/admin/categories',json({name:categoryName.toLowerCase()}),409);
-edit.set('genre',categoryName);await request('/api/books/'+bookId,{method:'PUT',body:edit});
-const renamed=categoryName+' v2';await request('/api/admin/categories/'+category.id,{...json({name:renamed}),method:'PATCH'});
-assert.equal((await (await request('/api/books')).json()).find(b=>b.id===bookId).genre,renamed);
-await request('/api/admin/categories/'+category.id,{method:'DELETE'},409);
-edit.set('genre','No existe '+randomUUID());await request('/api/books/'+bookId,{method:'PUT',body:edit},400);
-edit.set('genre','Ensayo');await request('/api/books/'+bookId,{method:'PUT',body:edit});await request('/api/admin/categories/'+category.id,{method:'DELETE'});
 await request('/api/books/'+books[0].id+'/status',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({archived:false})});
 execFileSync('docker',['compose','exec','-T','db','psql','-U','folio','-d','folio','-c',`update users set role='author' where id='${userId}';`],{stdio:'pipe'});
 await request('/api/admin',{},403); // permission is rechecked in the database, not trusted from JWT
 const download=await request('/api/books/'+bookId+'/download');assert.match(download.headers.get('content-disposition'),/attachment/);assert.equal(Buffer.from(await download.arrayBuffer()).subarray(0,5).toString(),'%PDF-');
 await request('/uploads/'+book.pdf,{},404);
 await request('/api/books/'+bookId+'/vote',{...json({}),headers:{Origin:'https://untrusted.example'}},403);
-form=new FormData();form.set('title','Archivo inválido');form.set('summary','Una sinopsis suficientemente larga para pasar la validación del libro.');form.set('genre','Narrativa');form.set('cover',new Blob([image],{type:'image/png'}),'cover.png');form.set('pdf',new Blob(['not really a PDF'],{type:'application/pdf'}),'fake.pdf');await request('/api/books',{method:'POST',body:form},400);
+form=new FormData();form.set('title','Archivo inválido');form.set('summary','Una sinopsis suficientemente larga para pasar la validación del libro.');form.set('cover',new Blob([image],{type:'image/png'}),'cover.png');form.set('pdf',new Blob(['not really a PDF'],{type:'application/pdf'}),'fake.pdf');await request('/api/books',{method:'POST',body:form},400);
 await request('/api/logout',{method:'POST',headers:{Origin:new URL(base).origin.replace('localhost','127.0.0.1')}});cookie='';assert.equal(await (await request('/api/me')).json(),null);
 console.log('PASS: author/admin permissions, current database roles, ownership, dashboard data, edit/archive/restore, public catalog filtering, PDF publication/download, account registration/login, profile images, vote uniqueness/concurrency, forged files, CSRF and logout.');
 }finally{
