@@ -21,7 +21,7 @@ services:
       traefik.http.routers.folio-production.rule: Host(`${PUBLIC_HOST:?Define PUBLIC_HOST}`)
       traefik.http.routers.folio-production.entrypoints: websecure
       traefik.http.routers.folio-production.tls: "true"
-      traefik.http.routers.folio-production.tls.certresolver: folioip
+      traefik.http.routers.folio-production.tls.certresolver: ${TLS_CERT_RESOLVER:-letsencrypt}
       traefik.http.routers.folio-production.tls.domains[0].main: ${PUBLIC_HOST}
       traefik.http.services.folio-production.loadbalancer.server.port: "80"
       traefik.http.routers.folio-production.middlewares: folio-headers

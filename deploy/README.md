@@ -1,6 +1,6 @@
-# Producción en 72.61.77.167
+# Producción en folio.espressivo.cloud
 
-Folio utiliza el proxy Traefik existente del servidor y una regla exclusiva `Host(72.61.77.167)`. Los demás dominios conservan sus reglas y certificados. El resolver `folioip` usa ACME con perfil `shortlived`, `disableCommonName=true`, HTTP challenge en `web` y almacenamiento independiente `/letsencrypt/folio-ip.json`. Traefik renueva automáticamente el certificado de la IP; el almacenamiento vive en el volumen persistente del proxy.
+Folio utiliza el proxy Traefik existente del servidor 72.61.77.167 y una regla exclusiva `Host(folio.espressivo.cloud)`. Los demás dominios conservan sus reglas y certificados. El resolver `letsencrypt` existente emite y renueva automáticamente el certificado del dominio. Este cambio no requiere modificar ni reiniciar el proxy global.
 
 ## Estructura
 
@@ -20,7 +20,7 @@ Después de publicar el commit en GitHub, clona el repositorio en un directorio 
 docker compose -p folio-production -f compose.yaml -f compose.production.yaml up -d --build --wait
 ```
 
-El archivo de ejemplo es `production.env.example`; genera secretos diferentes de los de desarrollo. `SEED_DEMO=false` inicia una biblioteca real sin autores ni libros ficticios. Para cambiar el dominio hay que actualizar `PUBLIC_HOST`, `APP_ORIGIN` y el resolver TLS de la regla.
+El archivo de ejemplo es `production.env.example`; genera secretos diferentes de los de desarrollo. `SEED_DEMO=false` inicia una biblioteca real sin autores ni libros ficticios. Para cambiar el dominio hay que actualizar `PUBLIC_HOST`, `APP_ORIGIN` y, si corresponde, `TLS_CERT_RESOLVER`. Conserva `COOKIE_SECURE=true`.
 
 ## Acceso administrativo
 
@@ -34,8 +34,8 @@ Ejecuta `bash deploy/backup.sh` desde la versión activa. La copia incluye una b
 
 ```sh
 docker compose -p folio-production -f compose.yaml -f compose.production.yaml ps
-curl -f https://72.61.77.167/api/health
-curl -f https://72.61.77.167/rest/public_catalog
+curl -f https://folio.espressivo.cloud/api/health
+curl -f https://folio.espressivo.cloud/rest/public_catalog
 ```
 
-Verifica periódicamente la fecha de vencimiento del certificado y los errores de renovación del proxy. Su corta duración exige que Traefik continúe en ejecución y pueda renovar por el puerto 80.
+Verifica periódicamente la fecha de vencimiento del certificado y los errores de renovación del proxy. Traefik debe continuar en ejecución y poder renovar por el puerto 80.
