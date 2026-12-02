@@ -76,7 +76,7 @@ Este despliegue es local en Docker Desktop. Para abrirlo a Internet configura un
 
 Al iniciar sesión se abre el panel correspondiente. El botón de cuenta del encabezado permite volver al panel en cualquier momento. El panel de autor muestra votos recibidos, libros, descargas, publicaciones y perfil; permite editar título, género, sinopsis, portada y PDF, retirar una publicación y volver a publicarla. Retirar conserva los datos y votos, pero oculta el libro del catálogo y PostgREST e impide descargarlo o votarlo.
 
-El panel administrativo incorpora estadísticas, todos los libros, edición y retirada/restauración de publicaciones, y una tabla privada de usuarios. Los permisos se verifican en PostgreSQL en cada solicitud. El registro público siempre crea cuentas de autor/lector y no puede conceder permisos administrativos.
+El panel administrativo incorpora estadísticas, todos los libros, edición y retirada/restauración de publicaciones, y una tabla privada de usuarios. Los permisos se verifican en PostgreSQL en cada solicitud. El registro público siempre crea cuentas de autor y rechaza cualquier intento de registrar otro rol.
 
 Para habilitar una cuenta existente como administradora, desde la carpeta del proyecto:
 
