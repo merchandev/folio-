@@ -1,0 +1,64 @@
+name: folio
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: folio
+      POSTGRES_USER: folio
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Ejecuta setup.ps1 primero}
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U folio -d folio"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+  api:
+    build: ./server
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://folio:${POSTGRES_PASSWORD}@db:5432/folio
+      JWT_SECRET: ${JWT_SECRET:?Ejecuta setup.ps1 primero}
+      APP_ORIGIN: http://localhost:${PORT:-8080}
+      COOKIE_SECURE: "false"
+      SEED_DEMO: ${SEED_DEMO:-true}
+    volumes:
+      - uploads:/data/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3001/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 20s
+  postgrest:
+    image: postgrest/postgrest:v14.1
+    restart: unless-stopped
+    environment:
+      PGRST_DB_URI: postgres://folio:${POSTGRES_PASSWORD}@db:5432/folio
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_ANON_ROLE: catalog_reader
+    depends_on:
+      api:
+        condition: service_healthy
+  web:
+    build: ./web
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${PORT:-8080}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+      postgrest:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1/"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+volumes:
+  database:
+  uploads:
