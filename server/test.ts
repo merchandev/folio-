@@ -1,0 +1,6 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { registration,bookInput } from './validation.js';
+test('registration normalizes email and rejects bcrypt truncation',()=>{assert.equal(registration.parse({name:'Ana',email:' ANA@EXAMPLE.COM ',password:'secure-pass'}).email,'ana@example.com');assert.equal(registration.safeParse({name:'Ana',email:'ana@example.com',password:'🔐'.repeat(20)}).success,false);});
+test('registration rejects weak passwords and malformed emails',()=>{assert.equal(registration.safeParse({name:'Ana',email:'invalid',password:'12345678'}).success,false);assert.equal(registration.safeParse({name:'Ana',email:'ana@example.com',password:'123'}).success,false);assert.equal(registration.parse({name:' Ana ',email:'ana@example.com',password:'secure-pass'}).name,'Ana');});
+test('book metadata requires meaningful summary and an allowed genre',()=>{const book={title:'Mi libro',summary:'Una historia original sobre la memoria y el mar.',genre:'Narrativa'};assert.equal(bookInput.safeParse(book).success,true);assert.equal(bookInput.safeParse({...book,summary:'breve'}).success,false);assert.equal(bookInput.safeParse({...book,genre:'Invalid'}).success,false);});

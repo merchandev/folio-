@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+
+const base=process.env.TEST_URL||'http://localhost:8080';
+let cookie='',userId,bookId;const uploaded=[];
+async function request(route,options={},status=200){const res=await fetch(base+route,{...options,headers:{...(cookie?{Cookie:cookie}:{}),...options.headers}});assert.equal(res.status,status,`${route}: ${await res.clone().text()}`);return res;}
+const json=(data)=>({method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+try{
+assert.equal((await (await request('/api/health')).json()).status,'ok');
+const books=await (await request('/api/books')).json();assert.ok(books.length>=1);
+const publicCatalog=await (await request('/rest/public_catalog?order=votes.desc')).json();assert.equal(publicCatalog.length,books.length);
+await request('/rest/users',{},401);await request('/rest/public_catalog',json({title:'attack'}),403);
+await request('/api/books/'+books[0].id+'/vote',{method:'POST'},401);
+await request('/api/dashboard',{},401);await request('/api/admin',{},401);
+await request('/api/register',json({name:'Test',email:'invalid',password:'weak'}),400);
+const account={name:'Prueba temporal',email:`smoke-${randomUUID()}@example.com`,password:randomUUID()};
+let res=await request('/api/register',json({...account,role:'admin'}),201);cookie=res.headers.get('set-cookie').split(';')[0];assert.match(res.headers.get('set-cookie'),/HttpOnly/i);userId=(await res.json()).id;
+assert.equal((await (await request('/api/me')).json()).id,userId);
+assert.equal((await (await request('/api/me')).json()).role,'author');
+await request('/api/admin',{},403);
+assert.deepEqual(await (await request('/api/dashboard')).json(),[]);
+await request('/api/books/'+books[0].id+'/status',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({archived:true})},403);
+await request('/api/register',json(account),409);
+await request('/api/login',json({...account,password:'wrong'}),401);
+await request('/api/login',json(account));
+const image=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=','base64');
+let form=new FormData();form.set('name','Autor de prueba');form.set('bio','Biografía temporal para verificar fotografías y portada.');form.set('avatar',new Blob([image],{type:'image/png'}),'avatar.png');form.set('banner',new Blob([image],{type:'image/png'}),'banner.png');
+const profile=await (await request('/api/profile',{method:'PUT',body:form})).json();assert.equal(profile.name,'Autor de prueba');uploaded.push(profile.avatar.split('/').pop(),profile.banner.split('/').pop());
+await request(profile.avatar);
+form=new FormData();form.set('title','Libro de prueba temporal');form.set('genre','Narrativa');form.set('summary','Una sinopsis temporal que permite verificar la publicación completa de libros en la plataforma.');form.set('cover',new Blob([image],{type:'image/png'}),'cover.png');
+await request('/api/books',{method:'POST',body:form},400);
+const pdf=await (await request('/api/books/'+books[0].id+'/download')).arrayBuffer();assert.equal(Buffer.from(pdf).subarray(0,5).toString(),'%PDF-');
+form.set('cover',new Blob([image],{type:'image/png'}),'cover.png');form.set('pdf',new Blob([pdf],{type:'application/pdf'}),'book.pdf');
+bookId=(await (await request('/api/books',{method:'POST',body:form},201)).json()).id;
+assert.equal((await (await request('/api/dashboard')).json()).length,1);
+let edit=new FormData();edit.set('title','Libro revisado temporal');edit.set('genre','Ensayo');edit.set('summary','Una sinopsis revisada que verifica la edición de publicaciones por parte del autor.');
+await request('/api/books/'+bookId,{method:'PUT',body:edit});
+await request('/api/books/'+books[0].id,{method:'PUT',body:edit},403);
+assert.equal((await (await request('/api/books')).json()).find(b=>b.id===bookId).title,'Libro revisado temporal');
+let book=(await (await request('/api/books')).json()).find(b=>b.id===bookId);assert.equal(book.author_id,userId);uploaded.push(book.cover.split('/').pop(),book.pdf);
+assert.equal((await (await request('/api/books/'+bookId+'/vote',{method:'POST'})).json()).voted,true);
+book=(await (await request('/api/books')).json()).find(b=>b.id===bookId);assert.equal(book.votes,1);assert.equal(book.voted,true);
+await request('/api/books/'+bookId+'/vote',{method:'POST'}); // remove vote
+await Promise.all(Array.from({length:4},()=>request('/api/books/'+bookId+'/vote',{method:'POST'})));
+book=(await (await request('/api/books')).json()).find(b=>b.id===bookId);assert.equal(book.votes,0);
+await request('/api/books/'+bookId+'/status',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({archived:true})});
+assert.equal((await (await request('/api/books')).json()).some(b=>b.id===bookId),false);
+assert.equal((await (await request('/rest/public_catalog')).json()).some(b=>b.id===bookId),false);
+assert.equal((await (await request('/api/dashboard')).json())[0].archived,true);
+await request('/api/books/'+bookId+'/download',{},404);
+await request('/api/books/'+bookId+'/vote',{method:'POST'},404);
+await request('/api/books/'+bookId+'/status',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({archived:false})});
+execFileSync('docker',['compose','exec','-T','db','psql','-U','folio','-d','folio','-c',`update users set role='admin' where id='${userId}';`],{stdio:'pipe'});
+const administration=await (await request('/api/admin')).json();assert.ok(administration.users.some(u=>u.id===userId));assert.ok(administration.books.some(b=>b.id===bookId));assert.ok(administration.stats.users>=1);assert.equal(administration.users.some(u=>'password_hash' in u),false);
+await request('/api/books/'+books[0].id+'/status',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({archived:false})});
+execFileSync('docker',['compose','exec','-T','db','psql','-U','folio','-d','folio','-c',`update users set role='author' where id='${userId}';`],{stdio:'pipe'});
+await request('/api/admin',{},403); // permission is rechecked in the database, not trusted from JWT
+const download=await request('/api/books/'+bookId+'/download');assert.match(download.headers.get('content-disposition'),/attachment/);assert.equal(Buffer.from(await download.arrayBuffer()).subarray(0,5).toString(),'%PDF-');
+await request('/uploads/'+book.pdf,{},404);
+await request('/api/books/'+bookId+'/vote',{...json({}),headers:{Origin:'https://untrusted.example'}},403);
+form=new FormData();form.set('title','Archivo inválido');form.set('summary','Una sinopsis suficientemente larga para pasar la validación del libro.');form.set('genre','Narrativa');form.set('cover',new Blob([image],{type:'image/png'}),'cover.png');form.set('pdf',new Blob(['not really a PDF'],{type:'application/pdf'}),'fake.pdf');await request('/api/books',{method:'POST',body:form},400);
+await request('/api/logout',{method:'POST',headers:{Origin:new URL(base).origin.replace('localhost','127.0.0.1')}});cookie='';assert.equal(await (await request('/api/me')).json(),null);
+console.log('PASS: author/admin permissions, current database roles, ownership, dashboard data, edit/archive/restore, public catalog filtering, PDF publication/download, account registration/login, profile images, vote uniqueness/concurrency, forged files, CSRF and logout.');
+}finally{
+if(userId){execFileSync('docker',['compose','exec','-T','db','psql','-U','folio','-d','folio','-c',`delete from books where author_id='${userId}';delete from users where id='${userId}';`],{stdio:'pipe'});}
+if(uploaded.length)execFileSync('docker',['compose','exec','-T','api','node','-e',`const fs=require('fs');for(const f of ${JSON.stringify(uploaded)})fs.rmSync('/data/uploads/'+f,{force:true});`],{stdio:'pipe'});
+}

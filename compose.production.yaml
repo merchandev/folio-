@@ -1,0 +1,31 @@
+services:
+  db:
+    mem_limit: 512m
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+  api:
+    mem_limit: 384m
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+  postgrest:
+    mem_limit: 128m
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+  web:
+    mem_limit: 128m
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.folio-production.rule: Host(`${PUBLIC_HOST:?Define PUBLIC_HOST}`)
+      traefik.http.routers.folio-production.entrypoints: websecure
+      traefik.http.routers.folio-production.tls: "true"
+      traefik.http.routers.folio-production.tls.certresolver: folioip
+      traefik.http.routers.folio-production.tls.domains[0].main: ${PUBLIC_HOST}
+      traefik.http.services.folio-production.loadbalancer.server.port: "80"
+      traefik.http.routers.folio-production.middlewares: folio-headers
+      traefik.http.middlewares.folio-headers.headers.stsSeconds: "31536000"
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
