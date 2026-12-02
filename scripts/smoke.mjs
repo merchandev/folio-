@@ -13,6 +13,8 @@ const publicCatalog=await (await request('/rest/public_catalog?order=votes.desc'
 await request('/rest/users',{},401);await request('/rest/public_catalog',json({title:'attack'}),403);
 await request('/api/books/'+books[0].id+'/vote',{method:'POST'},401);
 await request('/api/dashboard',{},401);await request('/api/admin',{},401);
+assert.ok(Array.isArray(await (await request('/api/categories')).json()));
+await request('/api/admin/categories',json({name:'Categoría prohibida'}),401);
 await request('/api/register',json({name:'Test',email:'invalid',password:'weak'}),400);
 const account={name:'Prueba temporal',email:`smoke-${randomUUID()}@example.com`,password:randomUUID()};
 await request('/api/register',json({...account,role:'admin'}),400);
@@ -20,6 +22,7 @@ let res=await request('/api/register',json({...account,role:'author'}),201);cook
 assert.equal((await (await request('/api/me')).json()).id,userId);
 assert.equal((await (await request('/api/me')).json()).role,'author');
 await request('/api/admin',{},403);
+await request('/api/admin/categories',json({name:'Categoría prohibida'}),403);
 assert.deepEqual(await (await request('/api/dashboard')).json(),[]);
 await request('/api/books/'+books[0].id+'/status',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({archived:true})},403);
 await request('/api/register',json(account),409);
@@ -54,6 +57,14 @@ await request('/api/books/'+bookId+'/vote',{method:'POST'},404);
 await request('/api/books/'+bookId+'/status',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({archived:false})});
 execFileSync('docker',['compose','exec','-T','db','psql','-U','folio','-d','folio','-c',`update users set role='admin' where id='${userId}';`],{stdio:'pipe'});
 const administration=await (await request('/api/admin')).json();assert.ok(administration.users.some(u=>u.id===userId));assert.ok(administration.books.some(b=>b.id===bookId));assert.ok(administration.stats.users>=1);assert.equal(administration.users.some(u=>'password_hash' in u),false);
+const categoryName='Temporal '+randomUUID();const category=(await (await request('/api/admin/categories',json({name:categoryName}),201)).json());
+await request('/api/admin/categories',json({name:categoryName.toLowerCase()}),409);
+edit.set('genre',categoryName);await request('/api/books/'+bookId,{method:'PUT',body:edit});
+const renamed=categoryName+' v2';await request('/api/admin/categories/'+category.id,{...json({name:renamed}),method:'PATCH'});
+assert.equal((await (await request('/api/books')).json()).find(b=>b.id===bookId).genre,renamed);
+await request('/api/admin/categories/'+category.id,{method:'DELETE'},409);
+edit.set('genre','No existe '+randomUUID());await request('/api/books/'+bookId,{method:'PUT',body:edit},400);
+edit.set('genre','Ensayo');await request('/api/books/'+bookId,{method:'PUT',body:edit});await request('/api/admin/categories/'+category.id,{method:'DELETE'});
 await request('/api/books/'+books[0].id+'/status',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({archived:false})});
 execFileSync('docker',['compose','exec','-T','db','psql','-U','folio','-d','folio','-c',`update users set role='author' where id='${userId}';`],{stdio:'pipe'});
 await request('/api/admin',{},403); // permission is rechecked in the database, not trusted from JWT

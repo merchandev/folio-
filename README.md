@@ -91,3 +91,9 @@ node scripts/admin.mjs admin@folio.local --create
 ```
 
 Las credenciales nuevas se guardan en `.local/admin-access.txt`, excluido del repositorio. Si la cuenta ya existe, se conserva su contraseña y solo se cambia su rol. Este comando requiere acceso local a Docker; no existe una ruta pública para elevar privilegios. En el dashboard administrativo puedes alternar entre Administración y tu panel personal de autor. El panel no permite consultar contraseñas ni eliminar cuentas.
+
+## Categorías administrables
+
+En Administración → Categorías se pueden crear, renombrar y eliminar categorías. Solo las cuentas administrativas pueden modificarlas; el catálogo, la publicación y la edición de libros consultan la lista guardada en PostgreSQL. No se crean categorías predefinidas en producción. Si todavía no hay categorías, la publicación muestra un aviso y espera a que el administrador cree la primera.
+
+La migración conserva las categorías que ya tengan libros. Una clave foránea valida las categorías al guardar, actualiza los libros al renombrarlas y bloquea la eliminación si hay publicaciones asignadas, incluidas las retiradas. Los nombres duplicados, independientemente de mayúsculas, se rechazan. Las muestras de desarrollo conservan sus propias categorías.
