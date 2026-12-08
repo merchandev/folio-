@@ -64,3 +64,11 @@
 @media(max-width:800px){.site-header{height:98px;padding:0 24px}.site-header .brand img{width:120px;height:88px}.site-header .header-account{display:none}.header-controls{gap:0}.menu-toggle{border:1px solid #d6deea;padding:12px 17px;gap:12px;font-size:14px;min-height:46px}.feature-placeholder h2{font-size:35px}}
 @media(max-width:480px){.site-header{height:92px;padding:0 20px}.site-header .brand img{width:110px;height:82px}.navigation-drawer{width:100%;padding:20px 24px}.drawer-title{font-size:34px;margin:22px 0 25px}.navigation-drawer nav>button{padding:17px 4px;gap:16px}.navigation-drawer nav strong{font-size:25px}.drawer-account{padding-top:24px}.drawer-account .auth-entry{grid-template-columns:1fr;gap:12px}.drawer-account .account-actions{gap:14px}.drawer-footnote{margin-top:22px}.feature-placeholder{padding:16px 4px;gap:20px}.feature-placeholder h2{font-size:35px}.feature-placeholder>p{font-size:14px}.feature-panel:has(.feature-placeholder){min-height:350px}}
 @media(prefers-reduced-motion:reduce){.navigation-drawer,.navigation-backdrop{animation:none}.navigation-drawer nav>button{transition:none}}
+
+/* Project presentation, preserving the full horizontal video frame. */
+.hero-film{margin:0;min-width:0;align-self:center;border:1px solid #d6deea;background:#fff;padding:20px}
+.hero-film-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:17px}.hero-film-heading .eyebrow{font-size:9px;color:#4972b2;letter-spacing:1.4px}.hero-film-heading>span:last-child{font:italic 12px Georgia,serif;color:#62738d;text-align:right}
+.hero-video{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#edf3fb}.hero-video:focus-visible{outline:2px solid #4972b2;outline-offset:4px}
+.hero-film figcaption{font-size:11px;line-height:1.7;color:#62738d;margin-top:14px}
+@media(max-width:1000px){.hero-film{padding:15px}.hero-film-heading{align-items:flex-start;gap:10px}.hero-film-heading>span:last-child{display:none}}
+@media(max-width:600px){.hero-film{padding:14px}.hero-film-heading{margin-bottom:13px}.hero-film-heading .eyebrow{font-size:9px}.hero-film figcaption{font-size:11px;margin-top:12px}}
