@@ -1,1 +1,1 @@
-{"name":"folio-platform","private":true,"scripts":{"build":"npm --prefix web run build && npm --prefix server run build","test":"npm --prefix server test"}}
+{"name":"folio-platform","private":true,"scripts":{"build":"npm --prefix web run build && npm --prefix server run build","test":"npm --prefix server test && node --test scripts/upload-input-test.mjs web/tests/reader-touch.test.mjs"}}

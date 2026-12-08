@@ -67,6 +67,7 @@ npm run build
 npm test
 node scripts/smoke.mjs
 node scripts/voting-control-test.mjs
+node scripts/uploads-test.mjs
 ```
 
 La prueba de integración requiere los contenedores activos. Crea datos temporales, prueba registro, acceso, carga de PDF, perfil, votos y permisos de PostgREST, y elimina sus propios registros y archivos al terminar. Para desarrollar fuera de Docker necesitas `DATABASE_URL`, `JWT_SECRET` y `APP_ORIGIN=http://localhost:5173` en el entorno de la API. Ejecuta `npm --prefix server run dev` y `npm --prefix web run dev`; Vite dirige `/api` y `/uploads` a `localhost:3001`.
@@ -112,4 +113,12 @@ El servidor rechaza emitir y retirar votos mientras las votaciones están pausad
 
 El botón «Leer libro» abre un flipbook con páginas del PDF original, animación de pliegues y sombras, doble página en escritorio y una página en móvil. Incluye flechas, teclado, salto por número de página, ampliación, pantalla completa cuando el navegador la admite y texto extraíble de las páginas visibles. Respeta la preferencia de movimiento reducido. Los PDF de una página se muestran sin avance; los documentos protegidos o inválidos ofrecen descarga y un aviso.
 
+En móvil, deslizar un dedo a la izquierda avanza y a la derecha retrocede. Los gestos lentos también funcionan. Con movimiento reducido, las páginas cambian sin animación y el táctil sigue disponible. El lector descarta toques breves, desplazamientos verticales, gestos cancelados y gestos con varios dedos, y evita que un mismo deslizamiento pase dos páginas. Se mantiene la ampliación nativa con dos dedos.
+
 La lectura usa `GET /api/books/:id/read`, una ruta pública exclusiva para libros publicados, con soporte de rangos y sin incrementar descargas. Los libros retirados siguen bloqueados. PDF.js y StPageFlip se cargan al abrir el lector; sus recursos, fuentes y worker se sirven desde la aplicación. Las páginas se renderizan por proximidad y sus imágenes se liberan al salir de la ventana de lectura. `web/scripts/patch-page-flip.mjs` corrige la limpieza del ciclo de animación de StPageFlip 2.0.7 y se aplica en `prebuild`/`predev`; requiere revisar el parche al actualizar esa dependencia.
+
+### Carga de imágenes y documentos
+
+Publicación, edición de libros y perfiles comparten validación y vista previa: JPG, PNG o WebP para imágenes y PDF para documentos, hasta 25 MiB por archivo. La interfaz avisa antes de enviar archivos vacíos, demasiado grandes o incompatibles. Los controles opcionales sin archivo se omiten para conservar las imágenes actuales.
+
+El servidor comprueba tipo y estructura del archivo, admite los tipos genéricos que algunos selectores móviles envían cuando la extensión es conocida, y rechaza archivos incompletos o con contenido que no coincide. Las solicitudes rechazadas eliminan los archivos nuevos y conservan los archivos que ya estaban asociados al libro o perfil. Nginx permite una portada de 25 MiB y un PDF de 25 MiB en la misma solicitud. `scripts/uploads-test.mjs` verifica esos límites, formatos, reemplazos y limpieza exclusivamente en Docker local; `npm test` incluye las pruebas de validación del navegador y gestos táctiles (Node.js 24).
