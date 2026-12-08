@@ -26,6 +26,15 @@ services:
       traefik.http.services.folio-production.loadbalancer.server.port: "80"
       traefik.http.routers.folio-production.middlewares: folio-headers
       traefik.http.middlewares.folio-headers.headers.stsSeconds: "31536000"
+      traefik.http.routers.folio-legacy.rule: Host(`${LEGACY_HOST:-folio.espressivo.cloud}`)
+      traefik.http.routers.folio-legacy.entrypoints: websecure
+      traefik.http.routers.folio-legacy.tls: "true"
+      traefik.http.routers.folio-legacy.tls.certresolver: ${TLS_CERT_RESOLVER:-letsencrypt}
+      traefik.http.routers.folio-legacy.service: folio-production
+      traefik.http.routers.folio-legacy.middlewares: folio-domain-redirect
+      traefik.http.middlewares.folio-domain-redirect.redirectregex.regex: "^https?://[^/]+/(.*)"
+      traefik.http.middlewares.folio-domain-redirect.redirectregex.replacement: "https://${PUBLIC_HOST}/$${1}"
+      traefik.http.middlewares.folio-domain-redirect.redirectregex.permanent: "true"
     logging:
       driver: json-file
       options: { max-size: "10m", max-file: "3" }

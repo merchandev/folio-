@@ -1,4 +1,4 @@
-# Folio
+# Feria del Libro
 
 Plataforma de literatura independiente en español. React 19, TypeScript, Tailwind CSS 4, Vite, Express, PostgreSQL 17 y PostgREST 14. Docker Compose ejecuta la aplicación completa.
 
@@ -94,4 +94,4 @@ Las credenciales nuevas se guardan en `.local/admin-access.txt`, excluido del re
 
 ## Publicación sin categorías
 
-Folio no utiliza categorías ni géneros. El catálogo se busca por título o autor. Para publicar o editar un libro solo se requieren su título, sinopsis, portada y PDF. No hay gestión de categorías en el panel administrativo. La migración desactiva la antigua relación de clasificación sin eliminar libros, archivos, votos ni metadatos históricos.
+Feria del Libro no utiliza categorías ni géneros. El catálogo se busca por título o autor. Para publicar o editar un libro solo se requieren su título, sinopsis, portada y PDF. No hay gestión de categorías en el panel administrativo. La migración desactiva la antigua relación de clasificación sin eliminar libros, archivos, votos ni metadatos históricos.

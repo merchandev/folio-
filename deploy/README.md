@@ -1,6 +1,6 @@
-# Producción en folio.espressivo.cloud
+# Producción en feriadellibro.espressivo.cloud
 
-Folio utiliza el proxy Traefik existente del servidor 72.61.77.167 y una regla exclusiva `Host(folio.espressivo.cloud)`. Los demás dominios conservan sus reglas y certificados. El resolver `letsencrypt` existente emite y renueva automáticamente el certificado del dominio. Este cambio no requiere modificar ni reiniciar el proxy global.
+Feria del Libro utiliza el proxy Traefik existente del servidor 72.61.77.167 y una regla exclusiva `Host(feriadellibro.espressivo.cloud)`. Los demás dominios conservan sus reglas y certificados. El resolver `letsencrypt` existente emite y renueva automáticamente el certificado del dominio. Este cambio no requiere modificar ni reiniciar el proxy global.
 
 ## Estructura
 
@@ -34,8 +34,10 @@ Ejecuta `bash deploy/backup.sh` desde la versión activa. La copia incluye una b
 
 ```sh
 docker compose -p folio-production -f compose.yaml -f compose.production.yaml ps
-curl -f https://folio.espressivo.cloud/api/health
-curl -f https://folio.espressivo.cloud/rest/public_catalog
+curl -f https://feriadellibro.espressivo.cloud/api/health
+curl -f https://feriadellibro.espressivo.cloud/rest/public_catalog
 ```
 
 Verifica periódicamente la fecha de vencimiento del certificado y los errores de renovación del proxy. Traefik debe continuar en ejecución y poder renovar por el puerto 80.
+
+El dominio anterior `folio.espressivo.cloud` se conserva como redirección permanente al nuevo dominio, con rutas y parámetros. La identidad pública es Feria del Libro; los nombres internos de servicios y volúmenes se conservan para no crear bases de datos ni almacenes nuevos.
