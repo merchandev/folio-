@@ -29,3 +29,38 @@
 @media(min-width:601px) and (max-width:1000px){.site-header{height:104px}}
 @media(max-width:600px){.site-header{height:86px;gap:10px;padding:0 16px}.brand img{width:90px;height:74px}.site-header nav.open{top:85px}.site-header .account-actions{gap:9px}.site-header .button.small{padding:10px 7px;font-size:10px}.main-footer .footer-brand img{width:105px;height:80px}}
 @media(max-width:360px){.site-header{gap:6px;padding:0 12px}.brand img{width:79px;height:68px}.site-header .account-actions{gap:7px}.site-header .button.small{font-size:9px;padding:9px 6px}}
+
+/* Navigation: spacious header and vertical editorial drawer. */
+.site-header{height:116px;padding:0 4.5%;gap:28px;position:relative;border-color:#d6deea}
+.site-header .brand img{width:138px;height:100px}
+.header-caption{font:italic 16px Georgia,serif;color:#62738d;border-left:1px solid #d6deea;padding-left:27px;max-width:210px;line-height:1.5}
+.header-controls{display:flex;align-items:center;gap:30px;margin-left:auto}
+.site-header .account-actions{gap:24px;margin-left:0}
+.site-header .auth-entry{gap:24px;flex-direction:row;align-items:center}
+.site-header .login-button,.site-header .register-button{font-size:13px;white-space:nowrap;padding:13px 0;line-height:1.4}
+.site-header .register-button{border:1px solid #cad7e9;padding:12px 18px;color:#172b4a;transition:background .2s,border-color .2s}
+.site-header .register-button:hover{background:#edf3fb;border-color:#4972b2}
+.site-header .button.small{font-size:13px;padding:14px 20px;gap:15px;white-space:nowrap;min-height:46px}
+.menu-toggle{display:flex;align-items:center;justify-content:center;gap:11px;min-height:46px;padding:12px 0 12px 26px;border-left:1px solid #d6deea;font-size:13px;white-space:nowrap}
+.menu-toggle:hover{color:#4972b2}
+.navigation-backdrop{position:fixed;inset:0;background:#10213c66;backdrop-filter:blur(3px);z-index:45;cursor:pointer;animation:nav-fade .2s ease}
+.navigation-drawer{position:fixed;inset:0 0 0 auto;width:430px;max-width:100%;height:100dvh;overflow-y:auto;overscroll-behavior:contain;background:#fff;z-index:46;padding:27px 34px 23px;box-shadow:-15px 0 60px #10213c15;animation:nav-enter .25s ease;display:flex;flex-direction:column}
+.drawer-heading{display:flex;justify-content:space-between;align-items:center;gap:20px}.drawer-heading>.eyebrow{font-size:10px;color:#4972b2;letter-spacing:2px}
+.drawer-close{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border:1px solid #d6deea}.drawer-close:hover{background:#edf3fb}
+.drawer-title{font:36px/1.12 Georgia,serif;letter-spacing:-1px;margin:24px 0 28px}.drawer-title em{color:#4972b2;font-weight:400}
+.navigation-drawer nav{display:flex;flex-direction:column;border-top:1px solid #d6deea}
+.navigation-drawer nav>button{display:flex;align-items:center;gap:17px;text-align:left;width:100%;padding:19px 5px;border-bottom:1px solid #d6deea;transition:background .18s,padding .18s}
+.navigation-drawer nav>button:hover{background:#f2f6fc;padding-left:12px}.navigation-drawer nav>button.active{background:#edf3fb}
+.nav-number{font-size:10px;letter-spacing:1px;color:#7b8da8;align-self:flex-start;margin-top:6px}.navigation-drawer nav>button>span:nth-child(2){display:grid;gap:6px;flex:1}.navigation-drawer nav strong{font:25px/1.15 Georgia,serif;font-weight:400}.navigation-drawer nav small{font-size:11px;color:#62738d;line-height:1.5}.navigation-drawer nav>button>svg{color:#4972b2}
+.drawer-account{padding-top:27px;margin-top:auto}.drawer-account>.eyebrow{font-size:9px;color:#62738d;letter-spacing:1.5px;margin-bottom:16px}
+.drawer-account .account-actions{display:flex;flex-direction:column;align-items:stretch;gap:16px;margin:0}.drawer-account .auth-entry{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:stretch}
+.drawer-account .login-button,.drawer-account .register-button{border:1px solid #cad7e9;padding:13px 8px;font-size:13px;text-align:center;min-height:46px;line-height:1.4;color:#172b4a;display:flex;align-items:center;justify-content:center}
+.drawer-account .login-button:hover,.drawer-account .register-button:hover{background:#edf3fb}.drawer-account .button.small{padding:15px 20px;font-size:14px;min-height:50px;justify-content:space-between}
+.drawer-account .account-button{padding:12px;border:1px solid #d6deea;font-size:14px}.drawer-account .account-actions>.icon-button{width:auto;min-height:40px;justify-content:flex-start}.drawer-account .account-actions>.icon-button:after{content:'Cerrar sesión';font-size:12px;margin-left:10px}
+.drawer-footnote{font:italic 13px Georgia,serif;color:#7b8da8;border-top:1px solid #d6deea;margin-top:24px;padding-top:18px}
+.feature-placeholder{display:flex;flex-direction:column;align-items:flex-start;padding:25px 12px;gap:23px;margin:auto;max-width:390px;font:inherit}.feature-placeholder>.eyebrow{font-size:10px;color:#62738d}.feature-placeholder>svg{color:#4972b2}.feature-placeholder h2{font:40px/1.12 Georgia,serif;letter-spacing:-1.2px}.feature-placeholder>p{font-size:14px;line-height:1.8;color:#53647e}.feature-placeholder .feature-read{margin-top:0;min-height:40px}
+@keyframes nav-enter{from{transform:translateX(100%)}to{transform:translateX(0)}}@keyframes nav-fade{from{opacity:0}to{opacity:1}}
+@media(max-width:1200px){.header-caption{display:none}.header-controls{gap:24px}.site-header{gap:24px}.site-header .account-actions{gap:22px}.site-header .auth-entry{gap:22px}}
+@media(max-width:800px){.site-header{height:98px;padding:0 24px}.site-header .brand img{width:120px;height:88px}.site-header .header-account{display:none}.header-controls{gap:0}.menu-toggle{border:1px solid #d6deea;padding:12px 17px;gap:12px;font-size:14px;min-height:46px}.feature-placeholder h2{font-size:35px}}
+@media(max-width:480px){.site-header{height:92px;padding:0 20px}.site-header .brand img{width:110px;height:82px}.navigation-drawer{width:100%;padding:20px 24px}.drawer-title{font-size:34px;margin:22px 0 25px}.navigation-drawer nav>button{padding:17px 4px;gap:16px}.navigation-drawer nav strong{font-size:25px}.drawer-account{padding-top:24px}.drawer-account .auth-entry{grid-template-columns:1fr;gap:12px}.drawer-account .account-actions{gap:14px}.drawer-footnote{margin-top:22px}.feature-placeholder{padding:16px 4px;gap:20px}.feature-placeholder h2{font-size:35px}.feature-placeholder>p{font-size:14px}.feature-panel:has(.feature-placeholder){min-height:350px}}
+@media(prefers-reduced-motion:reduce){.navigation-drawer,.navigation-backdrop{animation:none}.navigation-drawer nav>button{transition:none}}
