@@ -66,9 +66,5 @@
 @media(prefers-reduced-motion:reduce){.navigation-drawer,.navigation-backdrop{animation:none}.navigation-drawer nav>button{transition:none}}
 
 /* Project presentation, preserving the full horizontal video frame. */
-.hero-film{margin:0;min-width:0;align-self:center;border:1px solid #d6deea;background:#fff;padding:20px}
-.hero-film-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:17px}.hero-film-heading .eyebrow{font-size:9px;color:#4972b2;letter-spacing:1.4px}.hero-film-heading>span:last-child{font:italic 12px Georgia,serif;color:#62738d;text-align:right}
+.hero-film{margin:0;min-width:0;align-self:center}
 .hero-video{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#edf3fb}.hero-video:focus-visible{outline:2px solid #4972b2;outline-offset:4px}
-.hero-film figcaption{font-size:11px;line-height:1.7;color:#62738d;margin-top:14px}
-@media(max-width:1000px){.hero-film{padding:15px}.hero-film-heading{align-items:flex-start;gap:10px}.hero-film-heading>span:last-child{display:none}}
-@media(max-width:600px){.hero-film{padding:14px}.hero-film-heading{margin-bottom:13px}.hero-film-heading .eyebrow{font-size:9px}.hero-film figcaption{font-size:11px;margin-top:12px}}
