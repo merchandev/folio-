@@ -32,7 +32,7 @@ Los volúmenes `folio_database` y `folio_uploads` conservan cuentas, libros, fot
 - Publicación con título, género, sinopsis, portada y PDF; límite de 25 MB por archivo, con verificación de firma binaria.
 - Catálogo con búsqueda por libro, autor y género, filtros y orden por fecha, votos o descargas.
 - Ficha de libro, perfil público del autor y descarga gratuita del PDF.
-- Un voto por cuenta y libro; puedes retirarlo pulsando de nuevo. El ranking desempata por descargas y título.
+- Votación sin registro: una cookie firmada recuerda el voto del navegador por libro. Las cuentas conservan sus votos históricos; puedes retirar tu voto pulsando de nuevo. Borrar cookies o cambiar de navegador permite otra identidad de visitante. El ranking desempata por descargas y título.
 - Interfaz adaptable a escritorio y móvil, estados vacíos, avisos, navegación por teclado y ventanas con gestión de foco.
 
 El primer inicio incorpora seis autores y libros ficticios, con portadas SVG originales y PDF de muestra explícitamente identificados. Los votos y descargas empiezan en cero. Las cuentas ficticias no se pueden usar para iniciar sesión. `SEED_DEMO=false` evita crear muestras en una base nueva.

@@ -4,20 +4,20 @@ import { execFileSync } from 'node:child_process';
 
 const base=process.env.TEST_URL||'http://localhost:8080';
 let cookie='',userId,bookId;const uploaded=[];
-async function request(route,options={},status=200){const res=await fetch(base+route,{...options,headers:{...(cookie?{Cookie:cookie}:{}),...options.headers}});assert.equal(res.status,status,`${route}: ${await res.clone().text()}`);return res;}
+async function request(route,options={},status=200){const res=await fetch(base+route,{...options,headers:{...(cookie?{Cookie:cookie}:{}),...options.headers}});assert.equal(res.status,status,`${route}: ${await res.clone().text()}`);for(const entry of res.headers.getSetCookie()){const pair=entry.split(';')[0],name=pair.split('=')[0];cookie=[...cookie.split('; ').filter(p=>p&&!p.startsWith(name+'=')),pair].join('; ');}return res;}
 const json=(data)=>({method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
 try{
 assert.equal((await (await request('/api/health')).json()).status,'ok');
 const books=await (await request('/api/books')).json();assert.ok(books.length>=1);
 const publicCatalog=await (await request('/rest/public_catalog?order=votes.desc')).json();assert.equal(publicCatalog.length,books.length);
 await request('/rest/users',{},401);await request('/rest/public_catalog',json({title:'attack'}),403);
-await request('/api/books/'+books[0].id+'/vote',{method:'POST'},401);
+// Reading and voting are public; editing and dashboards still require an account.
 await request('/api/dashboard',{},401);await request('/api/admin',{},401);
 await request('/api/categories',{},404);
 await request('/api/register',json({name:'Test',email:'invalid',password:'weak'}),400);
 const account={name:'Prueba temporal',email:`smoke-${randomUUID()}@example.com`,password:randomUUID()};
 await request('/api/register',json({...account,role:'admin'}),400);
-let res=await request('/api/register',json({...account,role:'author'}),201);cookie=res.headers.get('set-cookie').split(';')[0];assert.match(res.headers.get('set-cookie'),/HttpOnly/i);userId=(await res.json()).id;
+let res=await request('/api/register',json({...account,role:'author'}),201);assert.match(res.headers.get('set-cookie'),/HttpOnly/i);userId=(await res.json()).id;
 assert.equal((await (await request('/api/me')).json()).id,userId);
 assert.equal((await (await request('/api/me')).json()).role,'author');
 await request('/api/admin',{},403);
@@ -46,6 +46,19 @@ book=(await (await request('/api/books')).json()).find(b=>b.id===bookId);assert.
 await request('/api/books/'+bookId+'/vote',{method:'POST'}); // remove vote
 await Promise.all(Array.from({length:4},()=>request('/api/books/'+bookId+'/vote',{method:'POST'})));
 book=(await (await request('/api/books')).json()).find(b=>b.id===bookId);assert.equal(book.votes,0);
+// A visitor needs no account; repeated requests to cast a vote are idempotent.
+const authorCookies=cookie;cookie='';
+await request('/api/books');assert.match(cookie,/voter=/);const visitorCookies=cookie;assert.equal(await (await request('/api/me')).json(),null);
+const guestResult=await (await request('/api/books/'+bookId+'/vote',json({voted:true}))).json();assert.equal(guestResult.voted,true);assert.equal(guestResult.votes,1);
+await Promise.all(Array.from({length:4},()=>request('/api/books/'+bookId+'/vote',json({voted:true}))));
+book=(await (await request('/api/books')).json()).find(b=>b.id===bookId);assert.equal(book.votes,1);assert.equal(book.voted,true);
+assert.equal((await (await request('/rest/public_catalog')).json()).find(b=>b.id===bookId).votes,1);
+assert.equal(await (await request('/api/me')).json(),null);
+await request('/api/books/'+bookId+'/vote',json({voted:'yes'}),400);
+cookie='voter=forged-identity';book=(await (await request('/api/books')).json()).find(b=>b.id===bookId);assert.equal(book.voted,false);assert.equal(book.votes,1);assert.notEqual(cookie,'voter=forged-identity');
+cookie=visitorCookies;const withdrawn=await (await request('/api/books/'+bookId+'/vote',json({voted:false}))).json();assert.equal(withdrawn.voted,false);assert.equal(withdrawn.votes,0);
+await request('/api/books/'+bookId+'/vote',json({voted:false}));book=(await (await request('/api/books')).json()).find(b=>b.id===bookId);assert.equal(book.votes,0);assert.equal(book.voted,false);
+cookie=authorCookies;
 await request('/api/books/'+bookId+'/status',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({archived:true})});
 assert.equal((await (await request('/api/books')).json()).some(b=>b.id===bookId),false);
 assert.equal((await (await request('/rest/public_catalog')).json()).some(b=>b.id===bookId),false);
@@ -63,7 +76,7 @@ await request('/uploads/'+book.pdf,{},404);
 await request('/api/books/'+bookId+'/vote',{...json({}),headers:{Origin:'https://untrusted.example'}},403);
 form=new FormData();form.set('title','Archivo inválido');form.set('summary','Una sinopsis suficientemente larga para pasar la validación del libro.');form.set('cover',new Blob([image],{type:'image/png'}),'cover.png');form.set('pdf',new Blob(['not really a PDF'],{type:'application/pdf'}),'fake.pdf');await request('/api/books',{method:'POST',body:form},400);
 await request('/api/logout',{method:'POST',headers:{Origin:new URL(base).origin.replace('localhost','127.0.0.1')}});cookie='';assert.equal(await (await request('/api/me')).json(),null);
-console.log('PASS: author/admin permissions, current database roles, ownership, dashboard data, edit/archive/restore, public catalog filtering, PDF publication/download, account registration/login, profile images, vote uniqueness/concurrency, forged files, CSRF and logout.');
+console.log('PASS: author/admin permissions, current database roles, ownership, dashboard data, edit/archive/restore, public catalog filtering, PDF publication/download, account registration/login, profile images, guest voting without accounts, signed visitor cookies, idempotent voting/concurrency, forged files, CSRF and logout.');
 }finally{
 if(userId){execFileSync('docker',['compose','exec','-T','db','psql','-U','folio','-d','folio','-c',`delete from books where author_id='${userId}';delete from users where id='${userId}';`],{stdio:'pipe'});}
 if(uploaded.length)execFileSync('docker',['compose','exec','-T','api','node','-e',`const fs=require('fs');for(const f of ${JSON.stringify(uploaded)})fs.rmSync('/data/uploads/'+f,{force:true});`],{stdio:'pipe'});
