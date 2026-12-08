@@ -95,3 +95,6 @@ Las credenciales nuevas se guardan en `.local/admin-access.txt`, excluido del re
 ## Publicación sin categorías
 
 Feria del Libro no utiliza categorías ni géneros. El catálogo se busca por título o autor. Para publicar o editar un libro solo se requieren su título, sinopsis, portada y PDF. No hay gestión de categorías en el panel administrativo. La migración desactiva la antigua relación de clasificación sin eliminar libros, archivos, votos ni metadatos históricos.
+
+### Administración de autores
+El panel administrativo incluye una sección Autores con búsqueda por nombre/correo, filtros de acceso, estadísticas y publicaciones por autor. Permite editar nombre, correo, biografía, foto y portada; retirar imágenes; suspender y reactivar el acceso. Suspender bloquea el inicio de sesión y las rutas protegidas de las sesiones existentes. Los libros y votos se conservan y permanecen públicos hasta que el administrador retire cada publicación. Las cuentas administradoras están protegidas frente a estas operaciones; el rol y la contraseña no se modifican desde esta sección.
