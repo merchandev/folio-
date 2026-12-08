@@ -98,3 +98,9 @@ Feria del Libro no utiliza categorías ni géneros. El catálogo se busca por t�
 
 ### Administración de autores
 El panel administrativo incluye una sección Autores con búsqueda por nombre/correo, filtros de acceso, estadísticas y publicaciones por autor. Permite editar nombre, correo, biografía, foto y portada; retirar imágenes; suspender y reactivar el acceso. Suspender bloquea el inicio de sesión y las rutas protegidas de las sesiones existentes. Los libros y votos se conservan y permanecen públicos hasta que el administrador retire cada publicación. Las cuentas administradoras están protegidas frente a estas operaciones; el rol y la contraseña no se modifican desde esta sección.
+
+### Lector de libros virtuales
+
+El botón «Leer libro» abre un flipbook con páginas del PDF original, animación de pliegues y sombras, doble página en escritorio y una página en móvil. Incluye flechas, teclado, salto por número de página, ampliación, pantalla completa cuando el navegador la admite y texto extraíble de las páginas visibles. Respeta la preferencia de movimiento reducido. Los PDF de una página se muestran sin avance; los documentos protegidos o inválidos ofrecen descarga y un aviso.
+
+La lectura usa `GET /api/books/:id/read`, una ruta pública exclusiva para libros publicados, con soporte de rangos y sin incrementar descargas. Los libros retirados siguen bloqueados. PDF.js y StPageFlip se cargan al abrir el lector; sus recursos, fuentes y worker se sirven desde la aplicación. Las páginas se renderizan por proximidad y sus imágenes se liberan al salir de la ventana de lectura. `web/scripts/patch-page-flip.mjs` corrige la limpieza del ciclo de animación de StPageFlip 2.0.7 y se aplica en `prebuild`/`predev`; requiere revisar el parche al actualizar esa dependencia.

@@ -41,6 +41,14 @@ await request('/api/books/'+bookId,{method:'PUT',body:edit});
 await request('/api/books/'+books[0].id,{method:'PUT',body:edit},403);
 assert.equal((await (await request('/api/books')).json()).find(b=>b.id===bookId).title,'Libro revisado temporal');
 let book=(await (await request('/api/books')).json()).find(b=>b.id===bookId);assert.equal(book.author_id,userId);uploaded.push(book.cover.split('/').pop(),book.pdf);
+// The flipbook reads PDF bytes anonymously without counting a download.
+const authorSession=cookie;cookie='';
+const reading=await request('/api/books/'+bookId+'/read');assert.match(reading.headers.get('content-type'),/^application\/pdf/);assert.match(reading.headers.get('content-disposition'),/^inline/);assert.equal(reading.headers.get('accept-ranges'),'bytes');assert.equal(Buffer.from(await reading.arrayBuffer()).subarray(0,5).toString(),'%PDF-');
+const partial=await request('/api/books/'+bookId+'/read',{headers:{Range:'bytes=0-4'}},206);assert.match(partial.headers.get('content-range'),/^bytes 0-4\//);assert.equal(Buffer.from(await partial.arrayBuffer()).toString(),'%PDF-');
+const unsatisfiable=await request('/api/books/'+bookId+'/read',{headers:{Range:'bytes=999999999-'}},416);assert.match(unsatisfiable.headers.get('content-range'),/^bytes \*\//);
+await request('/api/books/not-a-valid-uuid/read',{},400);await request('/api/books/'+randomUUID()+'/read',{},404);
+assert.equal((await (await request('/api/books')).json()).find(b=>b.id===bookId).downloads,book.downloads);
+await request('/uploads/'+book.pdf,{},404);cookie=authorSession;
 assert.equal((await (await request('/api/books/'+bookId+'/vote',{method:'POST'})).json()).voted,true);
 book=(await (await request('/api/books')).json()).find(b=>b.id===bookId);assert.equal(book.votes,1);assert.equal(book.voted,true);
 await request('/api/books/'+bookId+'/vote',{method:'POST'}); // remove vote
@@ -64,6 +72,7 @@ assert.equal((await (await request('/api/books')).json()).some(b=>b.id===bookId)
 assert.equal((await (await request('/rest/public_catalog')).json()).some(b=>b.id===bookId),false);
 assert.equal((await (await request('/api/dashboard')).json())[0].archived,true);
 await request('/api/books/'+bookId+'/download',{},404);
+await request('/api/books/'+bookId+'/read',{},404);
 await request('/api/books/'+bookId+'/vote',{method:'POST'},404);
 await request('/api/books/'+bookId+'/status',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({archived:false})});
 execFileSync('docker',['compose','exec','-T','db','psql','-U','folio','-d','folio','-c',`update users set role='admin' where id='${userId}';`],{stdio:'pipe'});
@@ -76,7 +85,7 @@ await request('/uploads/'+book.pdf,{},404);
 await request('/api/books/'+bookId+'/vote',{...json({}),headers:{Origin:'https://untrusted.example'}},403);
 form=new FormData();form.set('title','Archivo inválido');form.set('summary','Una sinopsis suficientemente larga para pasar la validación del libro.');form.set('cover',new Blob([image],{type:'image/png'}),'cover.png');form.set('pdf',new Blob(['not really a PDF'],{type:'application/pdf'}),'fake.pdf');await request('/api/books',{method:'POST',body:form},400);
 await request('/api/logout',{method:'POST',headers:{Origin:new URL(base).origin.replace('localhost','127.0.0.1')}});cookie='';assert.equal(await (await request('/api/me')).json(),null);
-console.log('PASS: author/admin permissions, current database roles, ownership, dashboard data, edit/archive/restore, public catalog filtering, PDF publication/download, account registration/login, profile images, guest voting without accounts, signed visitor cookies, idempotent voting/concurrency, forged files, CSRF and logout.');
+console.log('PASS: author/admin permissions, current database roles, ownership, dashboard data, edit/archive/restore, public catalog filtering, PDF publication/download, anonymous PDF viewing with ranges and unchanged download counts, account registration/login, profile images, guest voting without accounts, signed visitor cookies, idempotent voting/concurrency, forged files, CSRF and logout.');
 }finally{
 if(userId){execFileSync('docker',['compose','exec','-T','db','psql','-U','folio','-d','folio','-c',`delete from books where author_id='${userId}';delete from users where id='${userId}';`],{stdio:'pipe'});}
 if(uploaded.length)execFileSync('docker',['compose','exec','-T','api','node','-e',`const fs=require('fs');for(const f of ${JSON.stringify(uploaded)})fs.rmSync('/data/uploads/'+f,{force:true});`],{stdio:'pipe'});

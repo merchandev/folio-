@@ -8,3 +8,4 @@ uploads/
 .local/
 *.tsbuildinfo
 *.log
+web/public/pdfjs/
