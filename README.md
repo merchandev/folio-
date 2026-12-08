@@ -33,6 +33,7 @@ Los volúmenes `folio_database` y `folio_uploads` conservan cuentas, libros, fot
 - Catálogo con búsqueda por libro, autor y género, filtros y orden por fecha, votos o descargas.
 - Ficha de libro, perfil público del autor y descarga gratuita del PDF.
 - Votación sin registro: una cookie firmada recuerda el voto del navegador por libro. Las cuentas conservan sus votos históricos; puedes retirar tu voto pulsando de nuevo. Borrar cookies o cambiar de navegador permite otra identidad de visitante. El ranking desempata por descargas y título.
+- Apertura y pausa de las votaciones desde Administración. Empiezan en pausa; solo una cuenta administradora puede habilitarlas. El estado se conserva entre reinicios.
 - Interfaz adaptable a escritorio y móvil, estados vacíos, avisos, navegación por teclado y ventanas con gestión de foco.
 
 El primer inicio incorpora seis autores y libros ficticios, con portadas SVG originales y PDF de muestra explícitamente identificados. Los votos y descargas empiezan en cero. Las cuentas ficticias no se pueden usar para iniciar sesión. `SEED_DEMO=false` evita crear muestras en una base nueva.
@@ -52,6 +53,7 @@ Rutas útiles:
 GET /api/health
 GET /api/books
 GET /api/authors
+GET /api/voting
 GET /api/books/:id/download
 GET /rest/public_catalog?order=votes.desc
 ```
@@ -64,6 +66,7 @@ npm install --prefix web
 npm run build
 npm test
 node scripts/smoke.mjs
+node scripts/voting-control-test.mjs
 ```
 
 La prueba de integración requiere los contenedores activos. Crea datos temporales, prueba registro, acceso, carga de PDF, perfil, votos y permisos de PostgREST, y elimina sus propios registros y archivos al terminar. Para desarrollar fuera de Docker necesitas `DATABASE_URL`, `JWT_SECRET` y `APP_ORIGIN=http://localhost:5173` en el entorno de la API. Ejecuta `npm --prefix server run dev` y `npm --prefix web run dev`; Vite dirige `/api` y `/uploads` a `localhost:3001`.
@@ -98,6 +101,12 @@ Feria del Libro no utiliza categorías ni géneros. El catálogo se busca por t�
 
 ### Administración de autores
 El panel administrativo incluye una sección Autores con búsqueda por nombre/correo, filtros de acceso, estadísticas y publicaciones por autor. Permite editar nombre, correo, biografía, foto y portada; retirar imágenes; suspender y reactivar el acceso. Suspender bloquea el inicio de sesión y las rutas protegidas de las sesiones existentes. Los libros y votos se conservan y permanecen públicos hasta que el administrador retire cada publicación. Las cuentas administradoras están protegidas frente a estas operaciones; el rol y la contraseña no se modifican desde esta sección.
+
+### Control de las votaciones
+
+En Administración, el interruptor «Votaciones públicas» permite abrir o pausar la participación en cualquier momento. En pausa, el público no ve los botones de voto, los resultados ni el ranking. Leer, descargar y compartir libros sigue disponible. Los votos anteriores se conservan y el administrador puede consultar sus estadísticas privadas.
+
+El servidor rechaza emitir y retirar votos mientras las votaciones están pausadas, incluso desde una pestaña antigua. La interfaz actualiza el estado al recuperar el foco y cada diez segundos. `PATCH /api/admin/voting` acepta únicamente `{ "enabled": true }` o `{ "enabled": false }`, con sesión administrativa. La configuración es privada en PostgreSQL y no puede modificarse mediante PostgREST. Las pruebas de integración solo operan sobre el Docker local y restauran el estado que había antes de ejecutarse.
 
 ### Lector de libros virtuales
 

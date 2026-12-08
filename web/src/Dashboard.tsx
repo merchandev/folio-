@@ -1,11 +1,12 @@
+import VotingControl from './VotingControl';
 import AuthorManager from './AuthorManager';
 import { useEffect, useMemo, useState } from 'react';
 import { BookOpen, Download, Heart, Plus, Search, Pencil, Archive, RotateCcw, Users, ShieldCheck, UserRound, Loader2, X, Check } from 'lucide-react';
 type Book={id:string;title:string;summary:string;genre:string;cover:string;pdf:string;author_id:string;author:string;votes:number;downloads:number;archived:boolean};
 type Person={id:string;name:string;email?:string;role?:string;bio:string;avatar:string|null;banner:string|null;books?:number;suspended?:boolean;published_books?:number;votes?:number;downloads?:number;created_at?:string};
-type AdminData={users:Person[];books:Book[];stats:{users:number;books:number;votes:number;downloads:number}};
+type AdminData={voting:{enabled:boolean};users:Person[];books:Book[];stats:{users:number;books:number;votes:number;downloads:number}};
 async function request<T>(url:string,options?:RequestInit):Promise<T>{const res=await fetch('/api'+url,{credentials:'same-origin',...options});if(!res.ok)throw new Error((await res.json().catch(()=>({error:'No se pudo conectar con el servidor.'}))).error);return res.json();}
-export default function Dashboard({user,editProfile,publish,openProfile,onChanged}:{user:Person;editProfile:()=>void;publish:()=>void;openProfile:()=>void;onChanged:()=>Promise<void>}){
+export default function Dashboard({user,editProfile,publish,openProfile,onChanged,votingEnabled}:{votingEnabled:boolean;user:Person;editProfile:()=>void;publish:()=>void;openProfile:()=>void;onChanged:()=>Promise<void>}){
 const [mode,setMode]=useState(user.role==='admin'?'admin':'author'),[tab,setTab]=useState('overview'),[myBooks,setMyBooks]=useState<Book[]>([]),[adminData,setAdminData]=useState<AdminData|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(''),[query,setQuery]=useState(''),[status,setStatus]=useState('all'),[editing,setEditing]=useState<Book|null>(null),[confirm,setConfirm]=useState<Book|null>(null),[busy,setBusy]=useState(false),[notice,setNotice]=useState('');
 const isAdmin=mode==='admin'&&user.role==='admin';
 async function load(){setError('');try{const own=await request<Book[]>('/dashboard');setMyBooks(own);if(user.role==='admin')setAdminData(await request<AdminData>('/admin'));}catch(e){setError((e as Error).message);}finally{setLoading(false);}}
@@ -18,6 +19,7 @@ async function changeStatus(){if(!confirm)return;setBusy(true);setError('');try{
 function switchTab(next:string){setTab(next);setQuery('');setEditing(null);setNotice('');}
 return <section className="dashboard"><div className="dashboard-heading"><div><span className="eyebrow">{isAdmin?'GESTIÓN DE LA PLATAFORMA':'TU ESPACIO DE PUBLICACIÓN'}</span><h1>{isAdmin?'Administración':'Panel de autor'}<span>.</span></h1><p>{isAdmin?'Supervisa el catálogo, sus autores y la participación de los lectores.':`Hola, ${user.name.split(' ')[0]}. Aquí puedes gestionar tus libros y ver cómo los reciben tus lectores.`}</p></div><button className="button primary" onClick={publish}><Plus size={18}/>Publicar libro</button></div>
 {user.role==='admin'&&<div className="dashboard-modes"><button aria-pressed={isAdmin} onClick={()=>{setMode('admin');switchTab('overview');}}><ShieldCheck size={17}/>Administración</button><button aria-pressed={!isAdmin} onClick={()=>{setMode('author');switchTab('overview');}}><UserRound size={17}/>Mi panel de autor</button></div>}
+{isAdmin&&<VotingControl enabled={adminData?votingEnabled:undefined} changed={async enabled=>{setAdminData(current=>current?{...current,voting:{enabled}}:current);await onChanged();}}/>}
 <nav className="dashboard-tabs" aria-label="Secciones del panel">{[['overview','Resumen'],['books',isAdmin?'Todos los libros':'Mis publicaciones'],...(isAdmin?[['users','Autores']]:[['profile','Mi perfil']])].map(([id,label])=><button key={id} className={tab===id?'active':''} onClick={()=>switchTab(id)}>{label}</button>)}<button className="dashboard-reload" onClick={()=>load()} aria-label="Actualizar panel"><RotateCcw size={15}/>Actualizar</button></nav>
 {error&&<div role="alert" className="dashboard-error">{error}<button onClick={()=>load()}>Reintentar</button></div>}{notice&&<div role="status" className="dashboard-notice"><Check size={18}/>{notice}</div>}
 {loading?<div className="empty-state"><Loader2 className="spin"/><h3>Cargando tu panel…</h3></div>:<>
