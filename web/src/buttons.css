@@ -65,7 +65,7 @@
   .whatsapp-share:hover{background:#e5f2eb;border-color:#8ab79e;color:#174e36}
   .book-catalog .book-footer>.vote-button:hover:not(:disabled){background:#315a98;border-color:#315a98;color:#fff;transform:none}
   .book-catalog .book-footer>.vote-button.voted:hover:not(:disabled){background:#dfebfa;color:#294b78;border-color:#8faacf}
-  .icon-button:hover,.toast button:hover{background:#edf3fb}
+  .icon-button:hover,.toast button:hover{background:#edf3fb;color:#172b4a}
 }
 @media(max-width:640px){
   .button{padding:13px 18px}
