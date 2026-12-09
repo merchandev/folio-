@@ -1,0 +1,78 @@
+/* Shared controls belong to the initial bundle, never to the lazy PDF reader. */
+.button,.read-button,.download-button,.whatsapp-share,.vote-button{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  min-width:0;
+  min-height:48px;
+  border-radius:4px;
+  font-size:14px;
+  font-weight:600;
+  line-height:1.4;
+  text-align:center;
+  text-decoration:none;
+  transition:background-color .18s,border-color .18s,color .18s,box-shadow .18s;
+}
+.button{padding:14px 21px;white-space:normal}
+.button.small{min-height:44px;padding:11px 16px;white-space:nowrap}
+.button.primary,.read-button{background:#172b4a;color:#fff;border:1px solid #172b4a}
+.button.secondary,.download-button{background:#fff;color:#294b78;border:1px solid #c5d3e6}
+.button svg,.read-button svg,.download-button svg,.whatsapp-share svg,.vote-button svg{display:block;flex-shrink:0}
+.button:disabled,.read-button:disabled,.download-button:disabled,.vote-button:disabled{cursor:default;transform:none;opacity:.55}
+.button.primary:disabled,.read-button:disabled{background:#172b4a;border-color:#172b4a;color:#fff}
+.button.secondary:disabled{background:#fff;border-color:#c5d3e6;color:#294b78}
+.button:focus-visible,.read-button:focus-visible,.download-button:focus-visible,.whatsapp-share:focus-visible,.vote-button:focus-visible,.icon-button:focus-visible{outline:3px solid #4972b2;outline-offset:3px}
+
+.read-button{min-height:52px;padding:14px 18px;font-size:14px;font-weight:700}
+.download-button{padding:11px 12px}
+.whatsapp-share{background:#f2f8f5;color:#216346;border:1px solid #c6ded2;padding:11px 12px}
+.book-catalog .book-footer{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-template-areas:'read read' 'download share';
+  gap:10px;
+  margin-top:auto;
+  padding-top:20px;
+  border-top:0;
+  align-items:stretch;
+}
+.book-catalog .book-footer.has-voting{grid-template-areas:'read read' 'vote vote' 'download share'}
+.book-catalog .book-footer>.read-button{grid-area:read;width:100%}
+.book-catalog .book-footer>.download-button{grid-area:download}
+.book-catalog .book-footer>.whatsapp-share{grid-area:share}
+.book-catalog .book-footer>.vote-button{grid-area:vote;order:initial;min-height:54px;padding:14px 12px;background:#4972b2;color:#fff;border:1px solid #4972b2;transform:none}
+.book-catalog .book-footer>.download-button,.book-catalog .book-footer>.whatsapp-share{min-height:46px;font-size:12px;gap:8px;white-space:normal}
+.book-catalog .book-footer>.vote-button.voted{background:#edf3fb;color:#315a98;border-color:#a8bfdf}
+.detail-actions{align-items:stretch;gap:12px}
+.detail-actions>.read-button{order:-2;min-height:52px}
+.detail-actions>.button,.detail-actions>.whatsapp-share{min-height:52px}
+.detail-actions>.detail-vote{order:-1}
+
+/* Icon and management controls retain distinct styling and usable hit areas. */
+.icon-button,.modal-header .icon-button,.password-control .icon-button{width:44px;height:44px;min-width:44px;flex-shrink:0;border-radius:4px}
+.password-control .icon-button{right:4px;top:50%;transform:translateY(-50%)}
+.toast button{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;border-radius:4px}
+.table-actions button,.manage-author-button,.author-back,.dashboard-reload{min-height:44px;border-radius:4px}
+.table-actions button{padding:10px 12px;gap:8px}
+.manage-author-button{padding:10px 14px}
+.drawer-close,.menu-toggle,.reader-close{border-radius:4px}
+.auth-tabs button,.dashboard-tabs button{min-height:46px}
+
+@media(hover:hover){
+  .button.primary:hover:not(:disabled),.read-button:hover:not(:disabled){background:#29466f;border-color:#29466f;color:#fff}
+  .button.secondary:hover:not(:disabled),.download-button:hover:not(:disabled){background:#edf3fb;border-color:#8faacf;color:#172b4a}
+  .whatsapp-share:hover{background:#e5f2eb;border-color:#8ab79e;color:#174e36}
+  .book-catalog .book-footer>.vote-button:hover:not(:disabled){background:#315a98;border-color:#315a98;color:#fff;transform:none}
+  .book-catalog .book-footer>.vote-button.voted:hover:not(:disabled){background:#dfebfa;color:#294b78;border-color:#8faacf}
+  .icon-button:hover,.toast button:hover{background:#edf3fb}
+}
+@media(max-width:640px){
+  .button{padding:13px 18px}
+  .book-catalog .book-footer{padding-top:16px;gap:10px}
+  .book-catalog .book-footer>.read-button{min-height:52px;font-size:14px}
+  .book-catalog .book-footer>.download-button,.book-catalog .book-footer>.whatsapp-share{min-height:46px;font-size:12px;padding:10px 9px;gap:7px}
+  .book-catalog .book-footer>.vote-button{min-height:54px;font-size:14px}
+  .detail-actions>.button,.detail-actions>.read-button,.detail-actions>.whatsapp-share{width:100%}
+}
+@media(prefers-reduced-motion:reduce){.button,.read-button,.download-button,.whatsapp-share,.vote-button{transition:none}}
