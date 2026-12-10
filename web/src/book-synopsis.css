@@ -27,6 +27,8 @@
 .synopsis-author{display:inline-flex;align-items:center;gap:8px;max-width:100%;margin-top:16px;min-height:32px;font-size:14px;line-height:1.5;color:#3e669f;text-align:left;overflow-wrap:anywhere}
 .synopsis-author:hover{text-decoration:underline;text-underline-offset:4px}
 .synopsis-published{font-size:12px;line-height:1.6;color:#6b7c93;margin-top:5px}
+.synopsis-video{margin-top:24px;max-width:64ch;min-width:0}
+.synopsis-video>.profile-video{margin-top:0}
 .synopsis-text{padding-top:24px;max-width:64ch}
 .synopsis-text h3{font-size:11px;line-height:1.5;letter-spacing:1.6px;text-transform:uppercase;font-weight:700;color:#4972b2;margin-bottom:16px}
 .synopsis-text p{font-size:16px;line-height:1.85;color:#3c4c63;overflow-wrap:anywhere}
@@ -59,7 +61,8 @@
   .synopsis-heading h2{font-size:26px;letter-spacing:-.6px;line-height:1.15}
   .synopsis-author{margin-top:10px;font-size:12px}
   .synopsis-published{font-size:11px}
-  .synopsis-text{grid-column:1/-1;grid-row:3;padding:0}
+  .synopsis-video{grid-column:1/-1;margin-top:0;max-width:100%}
+  .synopsis-text{grid-column:1/-1;padding:0}
   .synopsis-content>.info-note{grid-column:1/-1;margin-top:0}
   .synopsis-text p{font-size:15px;line-height:1.8}
   .synopsis-text p+p{margin-top:17px}

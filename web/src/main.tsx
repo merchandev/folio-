@@ -38,6 +38,7 @@ useEffect(()=>{if(!toast)return;const id=setTimeout(()=>setToast(''),4500);retur
 useEffect(()=>{const handler=(e:KeyboardEvent)=>{if(e.key==='Escape'){if(reading){closeReader();return;}setModal(null);closeBook();setAuthor(null);setMobile(false);}};document.addEventListener('keydown',handler);document.body.style.overflow=modal||selected||author||mobile||reading?'hidden':'';return()=>{document.removeEventListener('keydown',handler);document.body.style.overflow='';};},[modal,selected,author,mobile,reading]);
 useEffect(()=>{if(!mobile)return;const panel=menuPanel.current;panel?.querySelector<HTMLButtonElement>('button')?.focus();const trap=(event:KeyboardEvent)=>{if(event.key!=='Tab'||!panel)return;const controls=Array.from(panel.querySelectorAll<HTMLElement>('button:not([disabled]),a[href]'));const first=controls[0],last=controls[controls.length-1];if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}};document.addEventListener('keydown',trap);return()=>{document.removeEventListener('keydown',trap);menuTrigger.current?.focus();};},[mobile]);
 const ranking=useMemo(()=>[...books].sort((a,b)=>b.votes-a.votes||b.downloads-a.downloads||a.title.localeCompare(b.title)),[books]);
+const selectedAuthor=selected?authors.find(person=>person.id===selected.author_id):undefined;
 const visible=useMemo(()=>{let list=page==='ranking'?[...ranking]:[...books];if(search.trim())list=list.filter(b=>`${b.title} ${b.author}`.toLocaleLowerCase().includes(search.toLocaleLowerCase()));if(page!=='ranking'){if(sort==='votes')list.sort((a,b)=>b.votes-a.votes);if(sort==='downloads')list.sort((a,b)=>b.downloads-a.downloads);}return list;},[books,ranking,page,search,sort,user]);
 function navigate(p:string){if(p==='ranking'&&!votingEnabled)return;closeBook();setPage(p);setSearch('');setMobile(false);window.scrollTo({top:0,behavior:'smooth'});}
 function requireUser(action:'publish'|'profile'){setMobile(false);if(user)setModal(action);else openAuth('register',action);}
@@ -72,6 +73,7 @@ return <div className="app-shell min-h-screen">
       </aside>
       <div className="synopsis-content">
         <header className="synopsis-heading"><h2 id="synopsis-title">{selected.title}</h2><button className="synopsis-author" onClick={()=>openAuthor(selected.author_id)}>Por {selected.author}<ChevronRight size={15}/></button><p className="synopsis-published">Publicado el {new Date(selected.created_at).toLocaleDateString('es',{day:'numeric',month:'long',year:'numeric'})}</p></header>
+        {selectedAuthor?.video&&<div className="synopsis-video"><ProfileVideo author={selectedAuthor} compact/></div>}
         <section className="synopsis-text" aria-labelledby="synopsis-label"><h3 id="synopsis-label">Sinopsis</h3>{selected.summary.split(/\r?\n+/).map(paragraph=>paragraph.trim()).filter(Boolean).map((paragraph,index)=><p key={index}>{paragraph}</p>)}</section>
         {selected.pdf?.startsWith('demo-')&&<div className="info-note">Libro de demostración. El PDF contiene una muestra original para probar la plataforma.</div>}
       </div>
@@ -94,7 +96,7 @@ function ProfileForm({user,done}:{user:User;done:()=>Promise<void>}){
  <label>Nombre de autor<input name="name" defaultValue={user.name} required minLength={2} maxLength={80}/></label>
  <label>Sobre ti<textarea name="bio" defaultValue={user.bio} rows={4} maxLength={1500} placeholder="¿Qué te inspira a escribir?"/></label>
  <div className="file-grid"><UploadField name="avatar" label="Foto de perfil" help="JPG, PNG o WebP · Hasta 25 MB"/><UploadField name="banner" label="Portada de tu perfil" help="Imagen horizontal · Hasta 25 MB"/></div>
- <section className="profile-video-upload" aria-label="Tu video de presentación"><h3>Tu presentación en video.</h3><p>Cuéntales a tus lectores quién eres y qué te inspira a escribir. El video aparecerá en tu perfil público.</p>
+ <section className="profile-video-upload" aria-label="Tu video de presentación"><h3>Tu presentación en video.</h3><p>Cuéntales a tus lectores quién eres y qué te inspira a escribir. El video aparecerá en tu perfil público y en la sinopsis de tus libros.</p>
  {user.video&&<ProfileVideo author={user} compact/>}
  <UploadField key={user.video||'new-video'} name="video" label={user.video?'Reemplazar video (opcional)':'Video de presentación (opcional)'} kind="video" help="MP4 o WebM · Hasta 100 MB · MP4 H.264 recomendado"/><p className="subtle">Al adjuntar un video nuevo, reemplazará al actual cuando guardes el perfil.</p>
  {user.video&&<label className="profile-video-removal"><input name="remove_video" type="checkbox" value="true"/>Quitar el video actual</label>}
