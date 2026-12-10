@@ -41,3 +41,11 @@ curl -f https://feriadellibro.espressivo.cloud/rest/public_catalog
 Verifica periódicamente la fecha de vencimiento del certificado y los errores de renovación del proxy. Traefik debe continuar en ejecución y poder renovar por el puerto 80.
 
 El dominio anterior `folio.espressivo.cloud` se conserva como redirección permanente al nuevo dominio, con rutas y parámetros. La identidad pública es Feria del Libro; los nombres internos de servicios y volúmenes se conservan para no crear bases de datos ni almacenes nuevos.
+
+## Preparación de videos
+
+El servicio `video-worker` prepara las cargas MP4, MOV, AVI y WebM en segundo plano con FFmpeg. Publica un MP4 H.264/AAC de hasta 720p, con inicio rápido y una imagen de presentación. Procesa un video a la vez, con 0,75 CPU y un límite de 768 MiB, sin bloquear la API. Las fuentes pendientes permanecen privadas. El perfil conserva su video anterior hasta que la conversión termina correctamente.
+
+Los estados `queued`, `processing`, `ready` y `failed` están disponibles únicamente para el autor y la administración. Si el servicio se reinicia, recupera los trabajos interrumpidos; una carga más reciente o la eliminación del video impiden que se publique un trabajo antiguo.
+
+Para preparar los videos que ya existían, ejecuta primero `bash deploy/backup.sh` y después `bash deploy/optimize-existing-videos.sh`. El segundo script es idempotente y conserva el video publicado mientras se prepara su reemplazo. Revisa el resultado con `docker compose -p folio-production -f compose.yaml -f compose.production.yaml logs --tail=50 video-worker`.

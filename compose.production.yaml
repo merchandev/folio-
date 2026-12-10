@@ -9,6 +9,10 @@ services:
     logging:
       driver: json-file
       options: { max-size: "10m", max-file: "3" }
+  video-worker:
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
   postgrest:
     mem_limit: 128m
     logging:

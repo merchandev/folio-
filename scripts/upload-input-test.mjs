@@ -19,10 +19,13 @@ test('optional empty controls are omitted while named empty files and missing re
 });
 
 test('profile videos have their own formats and 100 MB limit without relaxing book or image limits',()=>{
- for(const [name,type] of [['presentacion.mp4','video/mp4'],['presentacion.webm','video/webm'],['MOVIL.MP4','application/octet-stream'],['presentacion.webm','']])assert.equal(validateUpload({name,type,size:MAX_VIDEO_BYTES},'video'),'');
+ for(const [name,type] of [['presentacion.mp4','video/mp4'],['presentacion.webm','video/webm'],['MOVIL.MP4','application/octet-stream'],['presentacion.webm',''],['iPhone.MOV','video/quicktime'],['camara.mov','video/x-quicktime'],['pelicula.avi','video/x-msvideo'],['camara.avi','video/avi'],['camara.avi','video/msvideo'],['camara.avi','application/x-troff-msvideo'],['MOVIL.MOV','application/octet-stream'],['camara.AVI','']])assert.equal(validateUpload({name,type,size:MAX_VIDEO_BYTES},'video'),'');
  assert.match(validateUpload({name:'grande.mp4',type:'video/mp4',size:MAX_VIDEO_BYTES+1},'video'),/100 MB/);
  assert.ok(validateUpload({name:'falso.mp4',type:'text/plain',size:12},'video'));
  assert.ok(validateUpload({name:'documento.pdf',type:'application/pdf',size:12},'video'));
+ assert.ok(validateUpload({name:'renombrado.mov',type:'text/plain',size:12},'video'));
+ assert.ok(validateUpload({name:'desconocido.mkv',type:'application/octet-stream',size:12},'video'));
+ assert.ok(validateUpload({name:'clip.avi',type:'video/x-msvideo',size:12},'image'));
  assert.ok(validateUpload({name:'imagen.png',type:'image/png',size:MAX_UPLOAD_BYTES+1},'image'));
  assert.ok(validateUpload({name:'libro.pdf',type:'application/pdf',size:MAX_UPLOAD_BYTES+1},'pdf'));
  const form=new FormData();form.set('video',new File(['video'],'presentacion.mp4',{type:'video/mp4'}));assert.ok(prepareUploads(form).has('video'));

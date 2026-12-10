@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
 import { Check, Eye, EyeOff, Loader2, LockKeyhole } from 'lucide-react';
+import type {VideoDetails} from './ProfileVideo';
 export type AuthMode='login'|'register';
-export type AuthUser={id:string;name:string;email:string;bio:string;avatar:string|null;banner:string|null;role:string};
+export type AuthUser=VideoDetails&{id:string;name:string;email:string;bio:string;avatar:string|null;banner:string|null;role:string};
 export default function AuthForm({initialMode,reason,done,votingEnabled=false}:{votingEnabled?:boolean;initialMode:AuthMode;reason:string;done:(user:AuthUser,created:boolean)=>Promise<void>}){
 const [mode,setMode]=useState<AuthMode>(initialMode),[name,setName]=useState(''),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[confirmation,setConfirmation]=useState(''),[show,setShow]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
 const errorRef=useRef<HTMLParagraphElement>(null);const register=mode==='register';
