@@ -1,3 +1,4 @@
+import UpdateNotice from './UpdateNotice';
 import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BookOpen, Search, Plus, X, Download, Heart, Trophy, Upload, Check, Loader2, LogOut, Menu, Users, MessageCircle, ChevronRight, Pencil, ShieldCheck } from 'lucide-react';
@@ -5,7 +6,7 @@ import './editorial.css';
 import './buttons.css';
 import './book-synopsis.css';
 import UploadField from './UploadField';
-import {prepareUploads} from './uploads';
+import {prepareUploads,VIDEO_UPLOAD_HELP} from './uploads';
 import Dashboard from './Dashboard';
 import ProfileVideo,{VideoProcessingNotice,isVideoProcessing,type VideoDetails} from './ProfileVideo';
 import ReaderOpening from './ReaderOpening';
@@ -118,7 +119,7 @@ function ProfileForm({user,done}:{user:User;done:(updated:User)=>Promise<void>})
  <section className="profile-video-upload" aria-label="Tu video de presentación"><h3>Tu presentación en video.</h3><p>Cuéntales a tus lectores quién eres y qué te inspira a escribir. El video aparecerá en tu perfil público y en la sinopsis de tus libros.</p>
  <VideoProcessingNotice author={user}/>
  {user.video&&<ProfileVideo author={user} compact/>}
- <UploadField key={user.id} name="video" label={user.video||isVideoProcessing(user)?'Reemplazar video (opcional)':'Video de presentación (opcional)'} kind="video" help="MP4, MOV, AVI o WebM · Hasta 200 MB"/><p className="subtle">Después de guardar, prepararemos una versión más ligera y compatible para tus lectores. Puedes seguir usando la plataforma mientras termina.</p>
+ <UploadField key={user.id} name="video" label={user.video||isVideoProcessing(user)?'Reemplazar video (opcional)':'Video de presentación (opcional)'} kind="video" help={VIDEO_UPLOAD_HELP}/><p className="subtle">Después de guardar, prepararemos una versión más ligera y compatible para tus lectores. Puedes seguir usando la plataforma mientras termina.</p>
  {(user.video||isVideoProcessing(user))&&<label className="profile-video-removal"><input name="remove_video" type="checkbox" value="true"/>{isVideoProcessing(user)?'Cancelar la preparación y quitar el video':'Quitar el video actual'}</label>}
  </section>
  {error&&<p className="form-error" role="alert">{error}</p>}
@@ -130,4 +131,4 @@ const player=useRef<HTMLVideoElement>(null);
 useEffect(()=>{const video=player.current,preference=window.matchMedia('(prefers-reduced-motion: reduce)'),small=window.matchMedia('(max-width:700px)'),connection=(navigator as Navigator&{connection?:{saveData?:boolean;effectiveType?:string;addEventListener?:(type:string,listener:()=>void)=>void;removeEventListener?:(type:string,listener:()=>void)=>void}}).connection;const update=()=>{const economical=small.matches||connection?.saveData||['slow-2g','2g','3g'].includes(connection?.effectiveType||'');if(!active||preference.matches||economical)video?.pause();else void video?.play().catch(()=>{});};update();preference.addEventListener('change',update);small.addEventListener('change',update);connection?.addEventListener?.('change',update);return()=>{preference.removeEventListener('change',update);small.removeEventListener('change',update);connection?.removeEventListener?.('change',update);video?.pause();};},[active]);
 return <figure className="hero-film"><video ref={player} className="hero-video" controls muted loop playsInline preload="none" poster="/media/feria-del-libro-presentacion.jpg" aria-label="Video de presentación de Feria del Libro"><source src="/media/feria-del-libro-presentacion.mp4" type="video/mp4"/>Tu navegador no permite reproducir este video. <a href="/media/feria-del-libro-presentacion.mp4">Descarga la presentación de Feria del Libro.</a></video></figure>;
 }
-createRoot(document.getElementById('root')!).render(<React.StrictMode><App/></React.StrictMode>);
+createRoot(document.getElementById('root')!).render(<React.StrictMode><App/><UpdateNotice/></React.StrictMode>);

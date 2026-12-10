@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import {CheckCircle2,Clock3,Loader2,Upload,Video} from 'lucide-react';
-import {VIDEO_ACCEPT,validateUpload} from './uploads';
+import {VIDEO_ACCEPT,VIDEO_UPLOAD_HELP,validateUpload} from './uploads';
 import {isVideoProcessing,type VideoDetails} from './ProfileVideo';
 
 type Author=VideoDetails&{id:string;name:string};
@@ -39,6 +39,6 @@ export default function InlineAuthorVideo({author,uploaded}:{author:Author;uploa
   {file&&<><span className="inline-video-filename" title={file.name}>{file.name}</span><small>{(file.size/1024/1024).toLocaleString('es',{maximumFractionDigits:1})} MB</small></>}
   {uploading?<div className="inline-video-progress" role="status"><span><Loader2 size={13} className="spin"/>{progress===100?'Guardando…':'Subiendo · '+progress+' %'}</span><progress max={100} value={progress} aria-label={'Progreso de carga de '+author.name}/></div>:file&&<button type="button" className="inline-video-send" onClick={upload}><Upload size={14}/>Cargar video</button>}
   {error&&<p className="inline-video-error" role="alert">{error}</p>}
-  {!file&&!uploading&&<small>MP4, MOV, AVI, WebM · 200 MB</small>}
+  {!file&&!uploading&&<small>{VIDEO_UPLOAD_HELP}</small>}
  </div>;
 }
