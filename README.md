@@ -44,6 +44,7 @@ El primer inicio incorpora seis autores y libros ficticios, con portadas SVG ori
 | --- | --- |
 | web | Nginx sirve el frontend y dirige las peticiones a la API y PostgREST. Único puerto publicado: `127.0.0.1:8080`. |
 | api | Express valida datos, gestiona autenticación, archivos, perfiles y votos. |
+| video-worker | Prepara videos en segundo plano con FFmpeg y publica versiones ligeras con su imagen de presentación. |
 | db | PostgreSQL almacena todos los datos y restricciones de integridad. |
 | postgrest | Expone `/rest/public_catalog` con catálogo público de solo lectura; el rol anónimo no puede consultar usuarios, correos ni contraseñas. |
 
@@ -108,9 +109,11 @@ Cada ficha de autor permite subir, reemplazar o quitar un video de presentación
 
 ### Videos en los perfiles
 
-El autor puede gestionar su video desde «Editar perfil», y el administrador puede hacerlo en cualquier cuenta de autor. Se admiten MP4 y WebM hasta 100 MiB; se recomienda MP4 con H.264 para compatibilidad de reproducción. La selección muestra una vista previa y el perfil público incluye un reproductor con controles, sin reproducción automática, adaptable a móvil.
+El autor puede gestionar su video desde «Editar perfil», y el administrador puede hacerlo en cualquier cuenta de autor. Se admiten MP4, MOV, AVI y WebM hasta 100 MiB. La selección muestra una vista previa cuando el navegador admite el archivo original; los formatos que no puede previsualizar se preparan igualmente después de guardar. El perfil público y la sinopsis incluyen un reproductor con controles, sin reproducción automática, adaptable a móvil.
 
-Los videos se guardan en el volumen persistente de archivos. `GET /api/authors/:id/video` transmite el video actual con soporte de rangos y búsqueda temporal. Las URL incluyen una versión que cambia al reemplazar el archivo, para actualizar el reproductor inmediatamente. Un video omitido conserva el actual; `remove_video=true` lo retira del perfil. Los videos no se sirven directamente por `/uploads`. La carga valida tamaño, tipo y estructura; las solicitudes rechazadas conservan el video previo y eliminan los archivos nuevos de esa solicitud.
+La carga se prepara en segundo plano mediante `video-worker`: genera MP4 H.264/AAC, hasta 720p y 30 fotogramas por segundo, con inicio rápido y una imagen de presentación. El perfil muestra el estado de preparación y conserva el video anterior hasta que el reemplazo está listo. La cola sobrevive a reinicios; los archivos inválidos muestran un error sin retirar el video previo. El reproductor carga los metadatos al acercarse a la pantalla y pausa los demás videos al iniciar la reproducción. Consulta [las instrucciones de despliegue](deploy/README.md#preparación-de-videos) para optimizar videos existentes después de hacer una copia de respaldo.
+
+Los videos se guardan en el volumen persistente de archivos. `GET /api/authors/:id/video` transmite el video actual con soporte de rangos y búsqueda temporal; `GET /api/authors/:id/video/poster` entrega su imagen de presentación cuando está optimizado. Las URL incluyen una versión que cambia al reemplazar el archivo, para actualizar el reproductor inmediatamente. Un video omitido conserva el actual; `remove_video=true` lo retira del perfil y cancela cualquier reemplazo pendiente. Los videos no se sirven directamente por `/uploads`. La carga valida tamaño, tipo y estructura; las solicitudes rechazadas conservan el video previo y eliminan los archivos nuevos de esa solicitud.
 
 ### Control de las votaciones
 
