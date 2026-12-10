@@ -4,4 +4,5 @@ export const registration = z.object({name:z.string().trim().min(2,'Escribe tu n
 export const bookInput = z.object({title:z.string().trim().min(2).max(150),summary:z.string().trim().min(30).max(4000)});
 export const votingControlInput=z.object({enabled:z.boolean()}).strict();
 
-export const authorProfileInput=z.object({name:z.string().trim().min(2,'El nombre debe tener al menos 2 caracteres.').max(80),email:emailInput,bio:z.string().trim().max(1500).default(''),remove_avatar:z.enum(['true','false']).optional(),remove_banner:z.enum(['true','false']).optional()}).strict();
+export const ownProfileInput=z.object({name:z.string().trim().min(2,'El nombre debe tener al menos 2 caracteres.').max(80),bio:z.string().trim().max(1500).default(''),remove_video:z.enum(['true','false']).optional()}).strict();
+export const authorProfileInput=z.object({name:z.string().trim().min(2,'El nombre debe tener al menos 2 caracteres.').max(80),email:emailInput,bio:z.string().trim().max(1500).default(''),remove_avatar:z.enum(['true','false']).optional(),remove_banner:z.enum(['true','false']).optional(),remove_video:z.enum(['true','false']).optional()}).strict();

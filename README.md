@@ -68,6 +68,7 @@ npm test
 node scripts/smoke.mjs
 node scripts/voting-control-test.mjs
 node scripts/uploads-test.mjs
+node scripts/profile-video-test.mjs
 ```
 
 La prueba de integración requiere los contenedores activos. Crea datos temporales, prueba registro, acceso, carga de PDF, perfil, votos y permisos de PostgREST, y elimina sus propios registros y archivos al terminar. Para desarrollar fuera de Docker necesitas `DATABASE_URL`, `JWT_SECRET` y `APP_ORIGIN=http://localhost:5173` en el entorno de la API. Ejecuta `npm --prefix server run dev` y `npm --prefix web run dev`; Vite dirige `/api` y `/uploads` a `localhost:3001`.
@@ -103,6 +104,14 @@ Feria del Libro no utiliza categorías ni géneros. El catálogo se busca por t�
 ### Administración de autores
 El panel administrativo incluye una sección Autores con búsqueda por nombre/correo, filtros de acceso, estadísticas y publicaciones por autor. Permite editar nombre, correo, biografía, foto y portada; retirar imágenes; suspender y reactivar el acceso. Suspender bloquea el inicio de sesión y las rutas protegidas de las sesiones existentes. Los libros y votos se conservan y permanecen públicos hasta que el administrador retire cada publicación. Las cuentas administradoras están protegidas frente a estas operaciones; el rol y la contraseña no se modifican desde esta sección.
 
+Cada ficha de autor permite subir, reemplazar o quitar un video de presentación. Los perfiles públicos muestran un acceso de gestión exclusivo para administradores. En Administración → Autores → Gestionar perfil se reúnen los datos personales, las imágenes, el video y los libros de esa persona. «Editar o reemplazar» permite sustituir la portada y el PDF sin crear otra publicación; al guardar o cancelar se vuelve al mismo autor.
+
+### Videos en los perfiles
+
+El autor puede gestionar su video desde «Editar perfil», y el administrador puede hacerlo en cualquier cuenta de autor. Se admiten MP4 y WebM hasta 100 MiB; se recomienda MP4 con H.264 para compatibilidad de reproducción. La selección muestra una vista previa y el perfil público incluye un reproductor con controles, sin reproducción automática, adaptable a móvil.
+
+Los videos se guardan en el volumen persistente de archivos. `GET /api/authors/:id/video` transmite el video actual con soporte de rangos y búsqueda temporal. Las URL incluyen una versión que cambia al reemplazar el archivo, para actualizar el reproductor inmediatamente. Un video omitido conserva el actual; `remove_video=true` lo retira del perfil. Los videos no se sirven directamente por `/uploads`. La carga valida tamaño, tipo y estructura; las solicitudes rechazadas conservan el video previo y eliminan los archivos nuevos de esa solicitud.
+
 ### Control de las votaciones
 
 En Administración, el interruptor «Votaciones públicas» permite abrir o pausar la participación en cualquier momento. En pausa, el público no ve los botones de voto, los resultados ni el ranking. Leer, descargar y compartir libros sigue disponible. Los votos anteriores se conservan y el administrador puede consultar sus estadísticas privadas.
@@ -121,4 +130,4 @@ La lectura usa `GET /api/books/:id/read`, una ruta pública exclusiva para libro
 
 Publicación, edición de libros y perfiles comparten validación y vista previa: JPG, PNG o WebP para imágenes y PDF para documentos, hasta 25 MiB por archivo. La interfaz avisa antes de enviar archivos vacíos, demasiado grandes o incompatibles. Los controles opcionales sin archivo se omiten para conservar las imágenes actuales.
 
-El servidor comprueba tipo y estructura del archivo, admite los tipos genéricos que algunos selectores móviles envían cuando la extensión es conocida, y rechaza archivos incompletos o con contenido que no coincide. Las solicitudes rechazadas eliminan los archivos nuevos y conservan los archivos que ya estaban asociados al libro o perfil. Nginx permite una portada de 25 MiB y un PDF de 25 MiB en la misma solicitud. `scripts/uploads-test.mjs` verifica esos límites, formatos, reemplazos y limpieza exclusivamente en Docker local; `npm test` incluye las pruebas de validación del navegador y gestos táctiles (Node.js 24).
+El servidor comprueba tipo y estructura del archivo, admite los tipos genéricos que algunos selectores móviles envían cuando la extensión es conocida, y rechaza archivos incompletos o con contenido que no coincide. Las solicitudes rechazadas eliminan los archivos nuevos y conservan los archivos que ya estaban asociados al libro o perfil. Nginx permite una portada de 25 MiB y un PDF de 25 MiB en la misma solicitud, o dos imágenes de 25 MiB más un video de 100 MiB al editar un perfil. Los límites por archivo se aplican durante la escritura, antes de completar una carga demasiado grande. `scripts/uploads-test.mjs` y `scripts/profile-video-test.mjs` verifican límites, formatos, permisos, reemplazos y limpieza exclusivamente en Docker local; `npm test` incluye las pruebas de validación del navegador y gestos táctiles (Node.js 24).

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {MAX_UPLOAD_BYTES,prepareUploads,validateUpload} from '../web/src/uploads.ts';
+import {MAX_UPLOAD_BYTES,MAX_VIDEO_BYTES,prepareUploads,validateUpload} from '../web/src/uploads.ts';
 
 test('mobile file types and supported images/documents pass client validation',()=>{
  for(const [name,type,kind] of [['cover.jpg','image/jpeg','image'],['cover.png','image/png','image'],['cover.webp','image/webp','image'],['camera.JPEG','','image'],['camera.png','application/octet-stream','image'],['camera.jpg','image/jpg','image'],['book.PDF','','pdf'],['book.pdf','application/octet-stream','pdf'],['book.pdf','application/x-pdf','pdf']])assert.equal(validateUpload({name,type,size:10},kind),'');
@@ -16,4 +16,15 @@ test('optional empty controls are omitted while named empty files and missing re
  assert.throws(()=>prepareUploads(new FormData(),['cover','pdf']),/portada/);
  const empty=new FormData();empty.set('pdf',new File([],'empty.pdf',{type:'application/pdf'}));assert.throws(()=>prepareUploads(empty),/vacío/);
  const selected=new FormData();selected.set('cover',new File(['image'],'cover.png',{type:'image/png'}));selected.set('pdf',new File(['pdf'],'book.pdf',{type:'application/pdf'}));assert.equal(prepareUploads(selected,['cover','pdf']),selected);
+});
+
+test('profile videos have their own formats and 100 MB limit without relaxing book or image limits',()=>{
+ for(const [name,type] of [['presentacion.mp4','video/mp4'],['presentacion.webm','video/webm'],['MOVIL.MP4','application/octet-stream'],['presentacion.webm','']])assert.equal(validateUpload({name,type,size:MAX_VIDEO_BYTES},'video'),'');
+ assert.match(validateUpload({name:'grande.mp4',type:'video/mp4',size:MAX_VIDEO_BYTES+1},'video'),/100 MB/);
+ assert.ok(validateUpload({name:'falso.mp4',type:'text/plain',size:12},'video'));
+ assert.ok(validateUpload({name:'documento.pdf',type:'application/pdf',size:12},'video'));
+ assert.ok(validateUpload({name:'imagen.png',type:'image/png',size:MAX_UPLOAD_BYTES+1},'image'));
+ assert.ok(validateUpload({name:'libro.pdf',type:'application/pdf',size:MAX_UPLOAD_BYTES+1},'pdf'));
+ const form=new FormData();form.set('video',new File(['video'],'presentacion.mp4',{type:'video/mp4'}));assert.ok(prepareUploads(form).has('video'));
+ const missing=new FormData();missing.set('video',new File([],''));assert.equal(prepareUploads(missing).has('video'),false);
 });
