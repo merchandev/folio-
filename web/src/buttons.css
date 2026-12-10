@@ -57,7 +57,7 @@
 .table-actions button{padding:10px 12px;gap:8px}
 .manage-author-button{padding:10px 14px}
 .drawer-close,.menu-toggle,.reader-close{border-radius:4px}
-.auth-tabs button,.dashboard-tabs button{min-height:46px}
+.auth-tabs button,.dashboard-tabs :is(button,a){min-height:46px}
 
 @media(hover:hover){
   .button.primary:hover:not(:disabled),.read-button:hover:not(:disabled){background:#29466f;border-color:#29466f;color:#fff}
