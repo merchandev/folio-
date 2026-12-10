@@ -39,7 +39,7 @@ async function until(person,predicate,timeout=120000){
 }
 async function ready(person){
   const state=await until(person,state=>state.status==='ready'||state.status==='failed');assert.equal(state.status,'ready',state.error||'video processing failed');assert.equal(state.pending,null);assert.equal(state.optimized,true);
-  const account=await(await req('/api/me',{},person.cookie)).json();assert.equal(account.video_status,'ready');assert.match(account.video,new RegExp('^/api/authors/'+person.id+'/video\\?v=[a-f0-9]{12}$'));assert.match(account.video_poster,new RegExp('^/api/authors/'+person.id+'/video/poster\\?v=[a-f0-9]{12}$'));return account;
+  const account=await(await req('/api/me',{},person.cookie)).json();assert.equal(account.video_status,'ready');assert.equal(account.video_progress,100);assert.match(account.video,new RegExp('^/api/authors/'+person.id+'/video\\?v=[a-f0-9]{12}$'));assert.match(account.video_poster,new RegExp('^/api/authors/'+person.id+'/video/poster\\?v=[a-f0-9]{12}$'));return account;
 }
 async function removed(filename){if(!filename)return;const deadline=Date.now()+5000;while(fileNames().includes(filename)){if(Date.now()>deadline)assert.fail('Temporary video was not removed: '+filename);await sleep(250);}}
 async function generate(extension,{duration=1.2,hdr=false}={}){
@@ -98,6 +98,7 @@ try{
   const beforeInline=await(await req('/api/me',{},author.cookie)).json();
   pauseWorker();result=await upload(inlineRoute,inlineForm(),administrator.cookie);assert.equal(result.body.video_status,'queued');assert.equal(result.body.video,beforeInline.video);
   for(const field of ['name','email','bio','avatar','banner','role','suspended'])assert.equal(result.body[field],beforeInline[field],'Inline video upload must preserve '+field);
+  const queueStatus=await(await req('/api/admin/video-status',{},administrator.cookie)).json();const queuedItem=queueStatus.find(item=>item.id===author.id);assert.equal(queuedItem.video_status,'queued');assert.ok(queuedItem.video_queue_position>=1);assert.equal('video_pending' in queuedItem,false);await req('/api/admin/video-status',{},author.cookie,403);
   const oldInline=remember(author.id).pending;await upload(inlineRoute,inlineForm(),administrator.cookie);remember(author.id);await removed(oldInline);
   resumeWorker();account=await ready(author);await checkStream(author,account);
   console.log('Checking MOV, AVI and WebM normalization and preservation of the current video.');

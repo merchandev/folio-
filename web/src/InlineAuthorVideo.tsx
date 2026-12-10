@@ -16,7 +16,7 @@ export default function InlineAuthorVideo({author,uploaded}:{author:Author;uploa
   const xhr=new XMLHttpRequest();request.current=xhr;setError('');setProgress(0);
   xhr.open('PUT','/api/admin/authors/'+author.id+'/video');xhr.withCredentials=true;
   xhr.upload.onprogress=event=>{if(event.lengthComputable)setProgress(Math.min(100,Math.round(event.loaded/event.total*100)));};
-  xhr.onload=()=>{request.current=null;setProgress(null);let data;try{data=JSON.parse(xhr.responseText);}catch{setError('El servidor no pudo recibir el video. Inténtalo de nuevo.');return;}
+  xhr.onload=()=>{request.current=null;setProgress(null);let data;try{data=JSON.parse(xhr.responseText);}catch{setError('La carga se interrumpió antes de llegar completa al servidor (HTTP '+xhr.status+'). Vuelve a intentarlo.');return;}
    if(xhr.status<200||xhr.status>=300){setError(data.error||'No se pudo cargar el video.');return;}
    setFile(null);if(input.current)input.current.value='';uploaded(data);
   };
@@ -27,8 +27,9 @@ export default function InlineAuthorVideo({author,uploaded}:{author:Author;uploa
  return <div className="inline-author-video">
   <span className={'inline-video-state '+(pending?'is-pending':author.video?'is-ready':'')}>
    {pending?<Clock3 size={14}/>:author.video?<CheckCircle2 size={14}/>:<Video size={14}/>}
-   {pending?(author.video_status==='queued'?'En cola':'Preparando'):author.video_status==='failed'?'Error al preparar':author.video?'Publicado':'Sin video'}
+   {pending?(author.video_status==='queued'?'En cola'+(author.video_queue_position?' · posición '+author.video_queue_position:''):'Preparando · '+(author.video_progress||0)+' %'):author.video_status==='failed'?'Error al preparar':author.video?'Publicado':'Sin video'}
   </span>
+  {author.video_status==='processing'&&<progress className="inline-conversion-progress" max={100} value={author.video_progress||0} aria-label={'Progreso de preparación de '+author.name}/>}
   {pending&&<small>{author.video?'El anterior sigue publicado.':'Se publicará al terminar.'}</small>}
   {author.video_status==='failed'&&<small className="inline-video-error">{author.video_error||'Selecciona otro archivo para reintentar.'}</small>}
   <label className={'inline-video-picker'+(uploading?' is-disabled':'')}>

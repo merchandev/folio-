@@ -8,7 +8,7 @@ type ProbeStream={index:number;codec_type:string;codec_name?:string;width?:numbe
 type Probe={streams?:ProbeStream[];format?:{duration?:string;format_name?:string}};
 export type VideoInfo={videoIndex:number;audioIndex?:number;width:number;height:number;outputWidth:number;outputHeight:number;fps:number;duration:number;hdr:boolean;transfer:string;codec:string};
 
-async function command(binary:string,args:string[],timeout:number,signal?:AbortSignal):Promise<string>{
+async function command(binary:string,args:string[],timeout:number,signal?:AbortSignal,onOutput?:(chunk:string)=>void):Promise<string>{
   if(signal?.aborted)throw new VideoProcessingError('La preparación del video se interrumpió.');
   return new Promise((resolve,reject)=>{
     const child=spawn(binary,args,{stdio:['ignore','pipe','pipe'],windowsHide:true,shell:false});
@@ -17,7 +17,7 @@ async function command(binary:string,args:string[],timeout:number,signal?:AbortS
     const abort=()=>{child.kill('SIGKILL');end(new VideoProcessingError('La preparación del video se interrumpió.'));};
     const timer=setTimeout(()=>{child.kill('SIGKILL');end(new VideoProcessingError('El video requiere demasiado tiempo de preparación. Intenta con un archivo más corto o de menor resolución.'));},timeout);
     signal?.addEventListener('abort',abort,{once:true});
-    child.stdout.on('data',data=>{stdout+=String(data);if(stdout.length>1024*1024){child.kill('SIGKILL');end(new VideoProcessingError('No se pudo interpretar el video.'));}});
+    child.stdout.on('data',data=>{if(onOutput){onOutput(String(data));return;}stdout+=String(data);if(stdout.length>1024*1024){child.kill('SIGKILL');end(new VideoProcessingError('No se pudo interpretar el video.'));}});
     child.stderr.on('data',data=>{stderr=(stderr+String(data)).slice(-65536);});
     child.on('error',error=>{console.error('No se pudo ejecutar el procesador de video:',error.message);end(new VideoProcessingError('No se pudo iniciar la preparación del video. Inténtalo más tarde.'));});
     child.on('close',code=>{if(code!==0){console.error('Procesamiento de video rechazado:',stderr.slice(-4000));end(new VideoProcessingError('No se pudo preparar este video. Comprueba que se abre correctamente o vuelve a exportarlo en MP4.'));}else end();});
@@ -53,17 +53,18 @@ export function videoArguments(source:string,target:string,info:VideoInfo){
   const filters=[`scale=${info.outputWidth}:${info.outputHeight}:flags=lanczos${info.hdr?'':':out_color_matrix=bt709:out_range=tv'}`,'setsar=1'];
   if(info.hdr)filters.push('zscale=t=linear:npl=100','format=gbrpf32le','zscale=p=bt709','tonemap=tonemap=hable:desat=0','zscale=t=bt709:m=bt709:r=limited');
   filters.push('format=yuv420p',`fps=${info.fps}`);
-  return ['-hide_banner','-loglevel','error','-nostdin','-y','-max_alloc','134217728','-threads','1','-filter_threads','1','-protocol_whitelist','file,pipe','-probesize','10000000','-analyzeduration','10000000','-i',source,'-map',`0:${info.videoIndex}`,...(info.audioIndex===undefined?['-an']:['-map',`0:${info.audioIndex}`,'-c:a','aac','-b:a','96k','-ac','2','-ar','48000']),'-sn','-dn','-vf',filters.join(','),'-c:v','libx264','-preset','veryfast','-profile:v','main','-level:v','3.1','-crf','24','-maxrate','900k','-bufsize','1800k','-pix_fmt','yuv420p','-threads','1','-map_metadata','-1','-map_chapters','-1','-metadata:s:v:0','rotate=0','-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709','-max_muxing_queue_size','1024','-movflags','+faststart','-f','mp4',target];
+  return ['-hide_banner','-loglevel','error','-progress','pipe:1','-nostats','-nostdin','-y','-max_alloc','134217728','-threads','1','-filter_threads','1','-protocol_whitelist','file,pipe','-probesize','10000000','-analyzeduration','10000000','-i',source,'-map',`0:${info.videoIndex}`,...(info.audioIndex===undefined?['-an']:['-map',`0:${info.audioIndex}`,'-c:a','aac','-b:a','96k','-ac','2','-ar','48000']),'-sn','-dn','-vf',filters.join(','),'-c:v','libx264','-preset','veryfast','-profile:v','main','-level:v','3.1','-crf','24','-maxrate','900k','-bufsize','1800k','-pix_fmt','yuv420p','-threads','1','-map_metadata','-1','-map_chapters','-1','-metadata:s:v:0','rotate=0','-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709','-max_muxing_queue_size','1024','-movflags','+faststart','-f','mp4',target];
 }
 
-export async function optimizeVideo(sourcePath:string,outputPath:string,options:{signal?:AbortSignal}={}){
+export async function optimizeVideo(sourcePath:string,outputPath:string,options:{signal?:AbortSignal;onProgress?:(percent:number)=>void}={}){
   const source=path.resolve(sourcePath),output=path.resolve(outputPath);
   if(source===output||path.extname(output).toLowerCase()!=='.mp4')throw new VideoProcessingError('Destino de video no válido.');
   try{await fs.access(output);throw new VideoProcessingError('El destino del video ya existe.');}catch(error){if((error as NodeJS.ErrnoException).code!=='ENOENT')throw error;}
   const staged=output.replace(/\.mp4$/i,'.processing.mp4'),poster=output.replace(/\.mp4$/i,'.jpg'),stagedPoster=output.replace(/\.mp4$/i,'.processing.jpg');
   const input=videoInfo(await probeVideo(source,options.signal),true);
   try{
-    await command(process.env.FFMPEG_PATH||'ffmpeg',videoArguments(source,staged,input),VIDEO_TIMEOUT_MS,options.signal);
+    let progressBuffer='';
+    await command(process.env.FFMPEG_PATH||'ffmpeg',videoArguments(source,staged,input),VIDEO_TIMEOUT_MS,options.signal,chunk=>{progressBuffer+=chunk;const lines=progressBuffer.split('\n');progressBuffer=lines.pop()||'';for(const line of lines){if(line.startsWith('out_time_us=')&&input.duration>0){const seconds=Number(line.slice(12))/1000000;if(Number.isFinite(seconds))options.onProgress?.(Math.max(0,Math.min(99,Math.floor(seconds/input.duration*100))));}}});
     const result=await probeVideo(staged,options.signal),verified=videoInfo(result),video=result.streams!.find(stream=>stream.codec_type==='video'&&!stream.disposition?.attached_pic)!;
     if(video.codec_name!=='h264'||video.pix_fmt!=='yuv420p'||verified.width!==input.outputWidth||verified.height!==input.outputHeight||verified.fps>30.01||(input.audioIndex!==undefined&&!result.streams?.some(stream=>stream.codec_type==='audio'&&stream.codec_name==='aac')))throw new VideoProcessingError('No se pudo generar una versión compatible de este video.');
     await command(process.env.FFMPEG_PATH||'ffmpeg',['-hide_banner','-loglevel','error','-nostdin','-y','-threads','1','-filter_threads','1','-protocol_whitelist','file,pipe','-ss',String(Math.min(1,verified.duration/2)),'-i',staged,'-map','0:v:0','-frames:v','1','-vf',"scale=w='min(960,iw)':h=-2",'-q:v','3','-update','1',stagedPoster],30000,options.signal);

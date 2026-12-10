@@ -40,7 +40,7 @@ services:
     command: ["node", "dist/videoWorker.js"]
     restart: unless-stopped
     mem_limit: 768m
-    cpus: 0.75
+    cpus: 1.0
     environment:
       DATABASE_URL: postgres://folio:${POSTGRES_PASSWORD}@db:5432/folio
       UPLOAD_DIR: /data/uploads

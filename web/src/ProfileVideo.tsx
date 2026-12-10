@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from 'react';
 import {AlertCircle,Loader2,PlayCircle,RotateCcw} from 'lucide-react';
 import './profile-video.css';
 
-export type VideoDetails={video?:string|null;video_poster?:string|null;video_status?:'queued'|'processing'|'ready'|'failed'|null;video_error?:string|null};
+export type VideoDetails={video?:string|null;video_poster?:string|null;video_status?:'queued'|'processing'|'ready'|'failed'|null;video_error?:string|null;video_progress?:number;video_queue_position?:number|null};
 type VideoAuthor=VideoDetails&{id:string;name:string;banner?:string|null};
 export const isVideoProcessing=(author:VideoDetails)=>author.video_status==='queued'||author.video_status==='processing';
 

@@ -35,7 +35,7 @@ const person=authors.find(item=>item.id===selectedId),publications=person?books.
 const pendingId=person&&isVideoProcessing(person)?person.id:authors.find(isVideoProcessing)?.id;
 useEffect(()=>{
   if(!pendingId||busy)return;let active=true,timer:ReturnType<typeof setTimeout>;
-  const check=async()=>{if(document.hidden){timer=setTimeout(check,5000);return;}try{const latest=await save<Person>('/admin/authors/'+pendingId,{method:'GET'});if(!active)return;const media={video:latest.video,video_poster:latest.video_poster,video_status:latest.video_status,video_error:latest.video_error};setVideoUpdates(current=>({...current,[pendingId]:media}));if(isVideoProcessing(latest)){timer=setTimeout(check,3000);return;}setNotice(latest.video_status==='ready'?'El video ya está listo y publicado.':'');await changedRef.current();}catch{if(active)timer=setTimeout(check,5000);}};
+  const check=async()=>{if(document.hidden){timer=setTimeout(check,5000);return;}try{const latest=await save<(VideoDetails&{id:string})[]>('/admin/video-status',{method:'GET'});if(!active)return;setVideoUpdates(Object.fromEntries(latest.map(media=>[media.id,media])));if(latest.some(isVideoProcessing)){timer=setTimeout(check,3000);return;}setNotice('Los videos recibidos ya terminaron de prepararse.');await changedRef.current();}catch{if(active)timer=setTimeout(check,5000);}};
   timer=setTimeout(check,2500);return()=>{active=false;clearTimeout(timer);};
 },[pendingId,busy]);
 function open(id:string|null){setReturnToList(false);setFocusField(null);setSelectedId(id);setEditing(false);setConfirm(false);setError('');setNotice('');}
