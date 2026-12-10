@@ -1,0 +1,7 @@
+.reader-entry{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:24px;background:#f4f5f7;color:#172b4a}
+.reader-entry-content{width:100%;max-width:360px;text-align:center}
+.reader-entry-icon{display:inline-flex;align-items:center;justify-content:center;width:64px;height:64px;border:1px solid #d5e0ef;background:#fff;border-radius:12px;margin-bottom:25px;color:#4972b2}
+.reader-entry-content>[role=status]{display:grid;justify-items:center;gap:12px}
+.reader-entry-content p{font:28px/1.2 Georgia,serif}
+.reader-entry-content>[role=status]>span{font-size:13px;color:#64748b;line-height:1.6}
+.reader-entry-content>.button{margin-top:27px;min-width:130px}
