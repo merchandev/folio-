@@ -5,6 +5,7 @@ import {PageFlip} from 'page-flip';
 import {BookOpen,ChevronLeft,ChevronRight,Download,Expand,Minimize,ZoomIn,X,Loader2,RotateCcw} from 'lucide-react';
 import './reader.css';
 import {bindReaderTouch} from './readerTouch';
+import {createReaderFold} from './readerFold';
 
 GlobalWorkerOptions.workerSrc=workerUrl+'?module';
 type Book={id:string;title:string;author:string};
@@ -42,7 +43,7 @@ export default function FlipbookReader({book,close,download}:{book:Book;close:()
     const initial=Math.min(position.current,pdf.numPages-1);
     function centerCover(index:number){const offset=!spread?0:index===0?-width/2:index===pdf!.numPages-1&&pdf!.numPages%2===0?width/2:0;host.style.transform=`translateX(${offset}px)`;}
     centerCover(initial);
-    const engine=new PageFlip(host,{width,height,size:'fixed',autoSize:false,usePortrait:true,showCover:true,drawShadow:!reducedMotion,maxShadowOpacity:.32,flippingTime:850,showPageCorners:!reducedMotion,mobileScrollSupport:false,swipeDistance:25,useMouseEvents:!reducedMotion,clickEventForward:false,startPage:initial});flip.current=engine;
+    const engine=new PageFlip(host,{width,height,size:'fixed',autoSize:false,usePortrait:true,showCover:spread,drawShadow:!reducedMotion,maxShadowOpacity:.32,flippingTime:850,showPageCorners:!reducedMotion,mobileScrollSupport:false,swipeDistance:25,useMouseEvents:!reducedMotion,clickEventForward:false,startPage:initial});flip.current=engine;
     setPortrait(!spread);
     async function render(index:number){
       pending.add(index);running++;
@@ -72,7 +73,8 @@ export default function FlipbookReader({book,close,download}:{book:Book;close:()
     engine.on('changeState',event=>{if(!disposed)setTurning(event.data!=='read');});
     engine.on('init',()=>{if(!disposed){const index=engine.getCurrentPageIndex();position.current=index;setPortrait(engine.getOrientation()==='portrait');centerCover(index);setPage(index);setInput(String(index+1));windowAround(index);}});
     engine.loadFromHTML(pages);windowAround(initial);
-    const removeTouch=bindReaderTouch(host,()=>!disposed&&rendered.has(engine.getCurrentPageIndex())&&engine.getState()==='read'&&pdf.numPages>1,(direction,corner)=>{const index=engine.getCurrentPageIndex(),last=index+(engine.getOrientation()==='landscape'&&index>0&&index<pdf.numPages-1?2:1);if(direction===-1&&index===0||direction===1&&last>=pdf.numPages)return;try{if(reducedMotion){if(direction===1)engine.turnToNextPage();else engine.turnToPrevPage();}else if(direction===1)engine.flipNext(corner);else engine.flipPrev(corner);}catch{/* Ignore the boundary or a reader being closed. */}});
+    const folding=reducedMotion?undefined:createReaderFold(engine,direction=>{const index=engine.getCurrentPageIndex(),landscape=engine.getOrientation()==='landscape',step=landscape&&index>0?2:1,target=direction===1?index+step:index-(landscape&&index>1?2:1);if(disposed||target<0||target>=pdf.numPages)return false;return rendered.has(index)&&rendered.has(target)&&(!landscape||target===pdf.numPages-1||rendered.has(target+1));});
+    const removeTouch=bindReaderTouch(host,()=>!disposed&&rendered.has(engine.getCurrentPageIndex())&&engine.getState()==='read'&&pdf.numPages>1,(direction,corner)=>{const index=engine.getCurrentPageIndex(),last=index+(engine.getOrientation()==='landscape'&&index>0&&index<pdf.numPages-1?2:1);if(direction===-1&&index===0||direction===1&&last>=pdf.numPages)return;try{if(reducedMotion){if(direction===1)engine.turnToNextPage();else engine.turnToPrevPage();}else if(direction===1)engine.flipNext(corner);else engine.flipPrev(corner);}catch{/* Ignore the boundary or a reader being closed. */}},{fold:folding});
     return()=>{disposed=true;cancelAnimationFrame(prefetchFrame);removeTouch();queue=[];for(const task of tasks)task.cancel();engine.destroy();for(const entry of rendered.values())URL.revokeObjectURL(entry.url);if(flip.current===engine)flip.current=null;setTurning(false);};
   },[pdf,size.width,size.height,ratio,reducedMotion]);
 
@@ -91,7 +93,7 @@ export default function FlipbookReader({book,close,download}:{book:Book;close:()
     {renderError&&!error&&<p className="reader-render-error" role="status">{renderError}<button onClick={()=>setRetry(value=>value+1)}>Reintentar</button></p>}
     <footer className="reader-controls"><div className="reader-navigation"><button aria-label="Página anterior" onClick={()=>turn(-1)} disabled={!ready||turning||page===0}><ChevronLeft size={22}/></button><form className="reader-page-picker" onSubmit={event=>{event.preventDefault();goTo(Number(input));}}><label htmlFor="reader-page">Página</label><input id="reader-page" aria-label="Página" type="number" min={1} max={pdf?.numPages||1} value={input} disabled={!ready||turning} onChange={event=>setInput(event.target.value)} onBlur={()=>{if(input.trim())goTo(Number(input));else setInput(String(page+1));}}/><span>de {pdf?.numPages||'—'}</span></form><button aria-label="Página siguiente" onClick={()=>turn(1)} disabled={!ready||turning||lastVisible>=(pdf?.numPages||1)}><ChevronRight size={22}/></button></div><span className="reader-position" role="status">{ready?(lastVisible>page+1?`Páginas ${page+1}–${lastVisible}`:`Página ${page+1}`):'Preparando lectura'}</span><div className="reader-view-actions"><button ref={zoomButton} aria-label="Ampliar página" onClick={()=>setZoomed(true)} disabled={!ready}><ZoomIn size={20}/><span>Ampliar</span></button>{document.fullscreenEnabled&&<button aria-label={fullscreen?'Salir de pantalla completa':'Pantalla completa'} onClick={toggleFullscreen}>{fullscreen?<Minimize size={19}/>:<Expand size={19}/>}</button>}</div></footer>
     <div className="reader-progress"><span style={{width:pdf?`${lastVisible/pdf.numPages*100}%`:'0%'}}/></div>
-    <div className="reader-bottom"><p>{pdf?.numPages===1?'Este PDF contiene una sola página.':reducedMotion?'Desliza a izquierda o derecha, o usa las flechas.':'Desliza a izquierda o derecha, o arrastra las esquinas para pasar las hojas.'}</p>{pdf&&<details className="reader-text" onToggle={event=>setTextOpen(event.currentTarget.open)}><summary>{lastVisible>page+1?`Texto de las páginas ${page+1}–${lastVisible}`:`Texto de la página ${page+1}`}</summary><p>{textError||pageText||'Preparando el texto de esta página…'}</p></details>}</div>
+    <div className="reader-bottom"><p>{pdf?.numPages===1?'Este PDF contiene una sola página.':reducedMotion?'Desliza a izquierda o derecha, o usa las flechas.':portrait?'Arrastra desde un borde para doblar la hoja, o desliza para pasar de página.':'Desliza a izquierda o derecha, o arrastra las esquinas para pasar las hojas.'}</p>{pdf&&<details className="reader-text" onToggle={event=>setTextOpen(event.currentTarget.open)}><summary>{lastVisible>page+1?`Texto de las páginas ${page+1}–${lastVisible}`:`Texto de la página ${page+1}`}</summary><p>{textError||pageText||'Preparando el texto de esta página…'}</p></details>}</div>
     {zoomed&&pdf&&<PageZoom pdf={pdf} page={page} close={()=>{setZoomed(false);zoomButton.current?.focus();}}/>}
   </div></div>;
 }

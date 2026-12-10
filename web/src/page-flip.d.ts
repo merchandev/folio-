@@ -12,6 +12,9 @@ declare module 'page-flip' {
     getCurrentPageIndex(): number;
     getOrientation(): 'portrait' | 'landscape';
     getState(): string;
+    getBoundsRect(): {left:number;top:number;width:number;height:number;pageWidth:number};
+    getRender(): {finishAnimation():void};
+    getFlipController(): {start(point:{x:number;y:number}):boolean;fold(point:{x:number;y:number}):void;getCalculation():{getPosition():{x:number;y:number};getCorner():'top'|'bottom'}|null};
     destroy(): void;
   }
 }
