@@ -87,6 +87,19 @@ try{
   const empty=profile();empty.set('video',new File([],''));assert.equal((await upload('/api/profile',empty,author.cookie)).body.video,firstURL);
   await req('/api/profile',json({name:'Cambio ajeno',bio:'',id:other.id},'PUT'),author.cookie,400);await upload('/api/admin/authors/'+other.id,adminProfile(other,mov,'video/quicktime','video.mov'),author.cookie,403);await upload('/api/admin/authors/'+administrator.id,adminProfile(administrator,mp4),administrator.cookie,403);
   for(const [bytes,type,name] of [[Buffer.from('not a video'),'video/mp4','falso.mp4'],[png,'image/png','imagen.png'],[Buffer.alloc(0),'video/mp4','vacio.mp4'],[png,'video/x-msvideo','falso.avi']])await upload('/api/profile',profile(bytes,type,name),author.cookie,400);
+  console.log('Checking inline administrator video uploads and protection of profile fields.');
+  const inlineForm=()=>{const form=new FormData();form.set('video',new Blob([mp4],{type:'video/mp4'}),'directo.mp4');return form;};
+  const inlineRoute='/api/admin/authors/'+author.id+'/video';
+  await upload(inlineRoute,inlineForm(),'',401);
+  await upload(inlineRoute,inlineForm(),author.cookie,403);
+  await upload('/api/admin/authors/'+administrator.id+'/video',inlineForm(),administrator.cookie,403);
+  await upload(inlineRoute,new FormData(),administrator.cookie,400);
+  const injected=inlineForm();injected.set('name','Unwanted edit');await upload(inlineRoute,injected,administrator.cookie,400);
+  const beforeInline=await(await req('/api/me',{},author.cookie)).json();
+  pauseWorker();result=await upload(inlineRoute,inlineForm(),administrator.cookie);assert.equal(result.body.video_status,'queued');assert.equal(result.body.video,beforeInline.video);
+  for(const field of ['name','email','bio','avatar','banner','role','suspended'])assert.equal(result.body[field],beforeInline[field],'Inline video upload must preserve '+field);
+  const oldInline=remember(author.id).pending;await upload(inlineRoute,inlineForm(),administrator.cookie);remember(author.id);await removed(oldInline);
+  resumeWorker();account=await ready(author);await checkStream(author,account);
   console.log('Checking MOV, AVI and WebM normalization and preservation of the current video.');
   for(const [bytes,type,name,admin] of [[mov,'video/quicktime','IPHONE.MOV',false],[rotated,'video/quicktime','ROTADO.MOV',false],[avi,'application/octet-stream','CAMARA.AVI',true],[webm,'video/webm','presentacion.webm',false]]){
     pauseWorker();const previous=account.video;result=await upload(admin?'/api/admin/authors/'+author.id:'/api/profile',admin?adminProfile(author,bytes,type,name):profile(bytes,type,name),admin?administrator.cookie:author.cookie);assert.equal(result.body.video,previous);assert.equal(result.body.video_status,'queued');state=remember(author.id);await req('/uploads/'+state.pending,{},'',404);resumeWorker();account=await ready(author);assert.notEqual(account.video,previous);await checkStream(author,account);
