@@ -55,7 +55,7 @@ try{
  form=bookForm();form.set('attachment',blob(pdf,'application/pdf'),'extra.pdf');await upload('/api/books/'+id,form,authorCookie,400);
  form=bookForm();form.set('summary','breve');await upload('/api/books/'+id,form,authorCookie,400);
  const afterFailure=(await (await req('/api/dashboard',{},authorCookie)).json()).find(x=>x.id===id);assert.equal(afterFailure.cover,oldCover);assert.equal(afterFailure.pdf,oldPdf);await publicImage(oldCover,jpeg,'image/jpeg');
- // Exactly 25 MiB per file fits together behind the 55 MiB Nginx request limit.
+ // Exactly 25 MiB per file fits together within the Nginx request limit.
  const largeImage=Buffer.alloc(max);png.copy(largeImage);
  let largePdf=await makePdf(max-pdf.length-128);assert.ok(largePdf.length<=max);largePdf=Buffer.concat([largePdf,Buffer.alloc(max-largePdf.length,32)]);assert.equal(largePdf.length,max);
  form=bookForm(largeImage,'image/png','grande.png',largePdf);id=(await (await upload('/api/books',form,authorCookie,201,'POST')).json()).id;bookIds.push(id);

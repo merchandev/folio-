@@ -6,14 +6,14 @@ import type multer from 'multer';
 
 export class UploadInputError extends Error {}
 export const MAX_UPLOAD_BYTES=25*1024*1024;
-export const MAX_VIDEO_BYTES=100*1024*1024;
+export const MAX_VIDEO_BYTES=200*1024*1024;
 export function createUploadStorage(destination:string):multer.StorageEngine{
   return {
     _handleFile(_req,file,callback){
       const suffix:Record<string,string>={'application/pdf':'.pdf','image/jpeg':'.jpg','image/png':'.png','image/webp':'.webp','video/mp4':'.mp4','video/webm':'.webm','video/quicktime':'.mov','video/x-msvideo':'.avi'};
       const filename=randomUUID()+(suffix[file.mimetype]||'.bin'),target=path.join(destination,filename),limit=file.fieldname==='video'?MAX_VIDEO_BYTES:MAX_UPLOAD_BYTES;
       let size=0;
-      const limiter=new Transform({transform(chunk,_encoding,next){size+=chunk.length;if(size>limit)return next(new UploadInputError(file.fieldname==='video'?'El video debe pesar como máximo 100 MB.':'El tamaño máximo por imagen o PDF es 25 MB.'));next(null,chunk);}});
+      const limiter=new Transform({transform(chunk,_encoding,next){size+=chunk.length;if(size>limit)return next(new UploadInputError(file.fieldname==='video'?'El video debe pesar como máximo 200 MB.':'El tamaño máximo por imagen o PDF es 25 MB.'));next(null,chunk);}});
       pipeline(file.stream,limiter,fs.createWriteStream(target),error=>{
         if(error){try{fs.rmSync(target,{force:true});}catch{}callback(error);}
         else callback(null,{destination,filename,path:target,size});

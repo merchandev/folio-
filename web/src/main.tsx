@@ -118,7 +118,7 @@ function ProfileForm({user,done}:{user:User;done:(updated:User)=>Promise<void>})
  <section className="profile-video-upload" aria-label="Tu video de presentación"><h3>Tu presentación en video.</h3><p>Cuéntales a tus lectores quién eres y qué te inspira a escribir. El video aparecerá en tu perfil público y en la sinopsis de tus libros.</p>
  <VideoProcessingNotice author={user}/>
  {user.video&&<ProfileVideo author={user} compact/>}
- <UploadField key={user.id} name="video" label={user.video||isVideoProcessing(user)?'Reemplazar video (opcional)':'Video de presentación (opcional)'} kind="video" help="MP4, MOV, AVI o WebM · Hasta 100 MB"/><p className="subtle">Después de guardar, prepararemos una versión más ligera y compatible para tus lectores. Puedes seguir usando la plataforma mientras termina.</p>
+ <UploadField key={user.id} name="video" label={user.video||isVideoProcessing(user)?'Reemplazar video (opcional)':'Video de presentación (opcional)'} kind="video" help="MP4, MOV, AVI o WebM · Hasta 200 MB"/><p className="subtle">Después de guardar, prepararemos una versión más ligera y compatible para tus lectores. Puedes seguir usando la plataforma mientras termina.</p>
  {(user.video||isVideoProcessing(user))&&<label className="profile-video-removal"><input name="remove_video" type="checkbox" value="true"/>{isVideoProcessing(user)?'Cancelar la preparación y quitar el video':'Quitar el video actual'}</label>}
  </section>
  {error&&<p className="form-error" role="alert">{error}</p>}
